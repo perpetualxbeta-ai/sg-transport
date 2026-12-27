@@ -10,12 +10,17 @@ function minutes(eta, now) {
 
 export const stillDue = (buses, now) => buses.filter((b) => b.eta > now - 60_000); // gone a minute ago: drop it
 
+// Explains the flag, when any of these buses has it.
+export const lateNote = (buses) => (buses.some((b) => b.late)
+  ? '"Delayed" means the estimated arrival has kept moving later while you watched, by about that much.' : '');
+
 export function busTimes(buses, now) {
   const times = el('div', 'buses');
   for (const b of buses) {
     const cell = el('div', 'bus');
     cell.append(el('span', 'eta', minutes(b.eta, now)));
     cell.append(b.live ? el('span', b.load, LOAD[b.load] ?? '') : el('span', 'timetable', 'Timetable'));
+    if (b.late) cell.append(el('span', 'late', `Delayed ${Math.floor(b.late / 60_000)}\u00a0min`));
     times.append(cell);
   }
   return times;
