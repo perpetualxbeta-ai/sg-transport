@@ -1,6 +1,6 @@
 # Learnings and observations
 
-Notes from building the first version, as of 27 December 2026.
+Notes from building SG Transport (first called SG Bus Arrival), as of 27 December 2026.
 
 ## Where things stand
 
@@ -8,9 +8,10 @@ Notes from building the first version, as of 27 December 2026.
 | --- | --- |
 | Live arrivals by stop | Working. Real times seen on a Mac for stop 83139 (services 15, 150 and 155). |
 | Online on Cloudflare Workers | Working, confirmed by the owner. |
-| Saved stops update (stars in lists, link back to the saved list) | Built and tested in a phone-sized browser with simulated times. Not yet confirmed online or on a real phone. |
-| Food tab, saved list | Built and tested in a phone-sized browser with the real list. |
+| Saved stops update (stars in lists, link back to the saved list) | Built and tested in a phone-sized browser with simulated times. Not separately confirmed on a real phone. |
+| Food tab, saved list | Working on a phone, confirmed by the owner. |
 | Food tab, Google ratings | Built and tested with simulated Google answers. Not yet run with a real Google key. |
+| New name, icon and web address | In the code. Not yet confirmed on a phone, and the old worker may still be online. |
 | Delay alerts | Not built. |
 | Finding your way by location | Not built. |
 | Next stops during the ride | Not built. |
@@ -35,8 +36,21 @@ Notes from building the first version, as of 27 December 2026.
 - **Google Maps links need a place name, not coordinates.** Searching for "food near 1.3737,103.94845" showed places 14 km away on a phone. The link now names the place in full ("Pasir Ris Bus Interchange", not LTA's "Pasir Ris Int") and centres the map on it. Google can still put sponsored places from elsewhere at the top.
 - **A Google Maps search link can't be controlled.** In the phone app, "food near Pasir Ris Bus Interchange" listed a petrol station and a condo, with distances from the phone. Google decides the order and the filter, so the app now has its own list, and links only to one place at a time.
 - **The free list comes from Overture Maps**, an open dataset built from Meta, Foursquare and Microsoft data. It can be stored, unlike Google's. It has no ratings, and some places in it have closed. 357 of the 5,210 stops have no listed food within 500 m.
+- **Even one place at a time, a Google link can miss.** Of four links tried by hand, two led to the right place. The other two showed similar places instead, because that place had closed or wasn't listed under that name.
+- **A saved list ages.** Overture publishes monthly, so rebuild it now and then with `scripts/fetch-food.py`.
 - **Overture needs cleaning.** The script drops low-confidence entries, bars, and shops filed under food by mistake, and merges the same place listed twice.
 - **LTA's station data is untidy.** New stations are filed under codes such as CC30, and Marina South is listed though it isn't open. `scripts/fetch-stations.mjs` handles both.
+
+### Free options compared
+
+The owner asked for a free option. These are from the providers' own pages, looked up on 27 December 2026.
+
+| Source | Free allowance | Catch |
+| --- | --- | --- |
+| Overture Maps (used) | Unlimited, saved in the app | No ratings; some places are out of date |
+| Google Places, with ratings and reviews | 1,000 searches a month, then US$40 per 1,000 | Billing must be turned on; results can't be stored |
+| Tripadvisor | 5,000 calls a month | Needs a credit card |
+| Foursquare | 500 Pro calls a month | Premium calls are paid |
 
 ## Keys and privacy
 
@@ -57,7 +71,16 @@ Notes from building the first version, as of 27 December 2026.
 - **The countdown uses the server's clock.** The proxy sends its current time, so a phone with the wrong time still shows the right minutes.
 - **The app fetches from the network first.** The offline copy is only a fallback, so a new version appears after a reload. Arrival times are never stored for offline use.
 - **Saved stops live on one device.** They are kept in the browser's local storage. They don't sync, and clearing the site's data removes them.
+- **Send a phone only what it needs.** The food list is 2.6 MB, so `npm run build` cuts it into squares of about 1 km, and the app loads the few around the chosen place.
+- **Measure from what the person chose.** For a stop, distance is from the stop; for a station, it is from the closest exit, because big stations have exits hundreds of metres apart.
 - **A feature people can't find might as well be missing.** The first version could save stops, but the button was easy to overlook and there was no visible way back to the list. Stars in the lists and a "Saved stops" link address that.
+
+## Publishing changes
+
+- **Nothing reaches the phone until `npm run deploy` runs on the Mac.** Pushing to GitHub doesn't update the online app.
+- **The worker's name is part of the web address.** Renaming it in `proxy-worker/wrangler.toml` creates a second app at a new address. The LTA key has to be added there again, and saved stops stay behind because browsers keep them per address. The old app stays online until it is deleted.
+- **Choose the name and address early.** Changing the display name was easy. Changing the address meant starting again on the phone.
+- **Phones hold on to icons.** The home screen can keep the name and picture from when the app was added, so a change may need the icon to be added again. The `?v=` number on the icon links stops browsers reusing an old copy.
 
 ## Setup snags
 
@@ -66,7 +89,7 @@ Notes from building the first version, as of 27 December 2026.
 
 ## What the tests cover
 
-`npm test` runs the proxy tests against simulated LTA and Google replies: input checks, key handling, caching, errors, and tidying up the data. There are no automated tests for the web app itself; it was checked by hand in a browser.
+`npm test` runs the proxy tests against simulated LTA and Google replies: input checks, key handling, caching, errors, and tidying up the data. There are no automated tests for the web app itself; it was checked in a phone-sized browser. Real use still found problems those checks missed, such as how the Google Maps phone app handles a link.
 
 ## What the next features need
 
