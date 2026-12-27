@@ -44,16 +44,19 @@
     <h1 id="food-name"></h1>
     <p id="food-sub"></p>
     <div id="food-results" hidden>
-      <div class="food-bar">
+      <div id="food-bar" class="food-bar">
         <p class="google" translate="no">Google Maps</p>
         <div id="sort" role="group" aria-label="Sort by">
           <button type="button" data-sort="rated" aria-pressed="true">Top rated</button>
           <button type="button" data-sort="near" aria-pressed="false">Nearest</button>
         </div>
       </div>
+      <p id="food-hint" hidden></p>
       <ol id="places"></ol>
+      <button id="food-more" type="button" hidden></button>
     </div>
     <p id="food-note" role="status"></p>
+    <p id="food-credit" hidden>Food list from <a href="https://overturemaps.org" rel="noopener">Overture Maps</a>. <a href="/terms.html#sources">Sources</a></p>
     <a id="food-maps" class="jump" target="_blank" rel="noopener">See more on Google Maps ›</a>
   </section>
 </main>

@@ -16,13 +16,11 @@ Tap the star beside a stop in the list, or **Save stop** on its page. Saved stop
 
 ## Find food
 
-Open the **Food** tab, then search for an MRT or LRT station or a bus stop. Up to 20 popular places within about 500 m appear with their Google rating, opening status and a few reviews. Each stop's bus page also links to its food list.
+Open the **Food** tab, then search for an MRT or LRT station or a bus stop. It lists every saved food place within 500 m, nearest first, measured from the stop or the closest station exit. Tap a place to see its ratings and reviews on Google Maps. This is free and needs no key. Each stop's bus page also links to its food list.
 
-Ratings need a Google Maps key. Without one, the tab links to the same search in Google Maps.
+### Optional: ratings inside the app
 
-### Switch on ratings
-
-Google charges for this, so set the daily limit before adding the key. Each place opened in the Food tab is one "Nearby Search Enterprise + Atmosphere" request: 1,000 a month are free, then US$40 per 1,000 ([price list](https://developers.google.com/maps/billing-and-pricing/pricing), checked 27 December 2026).
+With a Google Maps key, the tab shows up to 20 popular places with their ratings, opening status and a few reviews instead, and falls back to the saved list when the daily limit is used up. Google charges for this, so set the daily limit before adding the key. Each place opened in the Food tab is one "Nearby Search Enterprise + Atmosphere" request: 1,000 a month are free, then US$40 per 1,000 ([price list](https://developers.google.com/maps/billing-and-pricing/pricing), checked 27 December 2026).
 
 1. In the [Google Cloud console](https://console.cloud.google.com), create a project, turn on billing and enable **Places API (New)**.
 2. Open that API's **Quotas** tab, find the Nearby Search requests **per day** limit and set it to **30**. That is at most 930 a month, inside the free allowance. A budget alert only sends an email; it doesn't stop charges.
@@ -30,7 +28,17 @@ Google charges for this, so set the daily limit before adding the key. Each plac
 4. For the online app, run this and paste the key: `npx wrangler secret put GOOGLE_MAPS_KEY --cwd proxy-worker`
 5. For running locally, add a second line to `proxy-worker/.dev.vars`: `GOOGLE_MAPS_KEY=your-key`
 
-The app has no sign-in, so visitors share the 30 a day. After that, the tab shows only the Google Maps link until the limit resets at midnight Pacific time (3 or 4 pm in Singapore).
+The app has no sign-in, so visitors share the 30 a day. After that, the tab shows the saved list until the limit resets at midnight Pacific time (3 or 4 pm in Singapore).
+
+## Refresh the food list
+
+`static-data/food.json` holds about 28,700 places from [Overture Maps](https://overturemaps.org), which publishes monthly. To rebuild it from the newest release (about a minute, free, no key):
+
+```
+pip install pyarrow && python3 scripts/fetch-food.py
+```
+
+Then update the release date in `web-app/terms.html`. The licences and credits are in `static-data/LICENSE-2.0.txt`, `static-data/food-NOTICE.txt` and the terms page; keep them with the data.
 
 ## Refresh the station list
 
@@ -58,7 +66,7 @@ npx wrangler secret put LTA_ACCOUNT_KEY --cwd proxy-worker
 
 - `proxy-worker/` holds the keys, asks LTA for arrivals and caches each stop for 15 seconds. It also asks Google for food places, which it never caches.
 - `web-app/` is the installable mobile web app. It refreshes every 20 seconds while open.
-- `static-data/` has the bus stops (`stops.json`) and the MRT and LRT stations with their exits (`stations.json`).
+- `static-data/` has the bus stops (`stops.json`) the MRT and LRT stations with their exits (`stations.json`) and the food places (`food.json`), which `npm run build` cuts into 1 km squares so a phone loads only what it needs.
 - `npm test` runs the proxy tests.
 
 See [docs/learnings.md](docs/learnings.md) for what we learned building it and what is still to come.

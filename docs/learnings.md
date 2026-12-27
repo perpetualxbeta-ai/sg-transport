@@ -9,7 +9,8 @@ Notes from building the first version, as of 27 December 2026.
 | Live arrivals by stop | Working. Real times seen on a Mac for stop 83139 (services 15, 150 and 155). |
 | Online on Cloudflare Workers | Working, confirmed by the owner. |
 | Saved stops update (stars in lists, link back to the saved list) | Built and tested in a phone-sized browser with simulated times. Not yet confirmed online or on a real phone. |
-| Food tab | Built and tested with simulated Google answers. Not yet run with a real Google key. |
+| Food tab, saved list | Built and tested in a phone-sized browser with the real list. |
+| Food tab, Google ratings | Built and tested with simulated Google answers. Not yet run with a real Google key. |
 | Delay alerts | Not built. |
 | Finding your way by location | Not built. |
 | Next stops during the ride | Not built. |
@@ -32,6 +33,9 @@ Notes from building the first version, as of 27 December 2026.
 - **Google limits how its content is shown.** The list needs the "Google Maps" credit, reviewer names and links, a note on how reviews are chosen, and public terms and privacy pages (`web-app/terms.html`). It must not be shown on a map from another provider.
 - **A plain rating sort is misleading.** One five-star vote would beat 4.6 from a thousand people, so "Top rated" pulls places with few votes towards 4.0.
 - **Google Maps links need a place name, not coordinates.** Searching for "food near 1.3737,103.94845" showed places 14 km away on a phone. The link now names the place in full ("Pasir Ris Bus Interchange", not LTA's "Pasir Ris Int") and centres the map on it. Google can still put sponsored places from elsewhere at the top.
+- **A Google Maps search link can't be controlled.** In the phone app, "food near Pasir Ris Bus Interchange" listed a petrol station and a condo, with distances from the phone. Google decides the order and the filter, so the app now has its own list, and links only to one place at a time.
+- **The free list comes from Overture Maps**, an open dataset built from Meta, Foursquare and Microsoft data. It can be stored, unlike Google's. It has no ratings, and some places in it have closed. 357 of the 5,210 stops have no listed food within 500 m.
+- **Overture needs cleaning.** The script drops low-confidence entries, bars, and shops filed under food by mistake, and merges the same place listed twice.
 - **LTA's station data is untidy.** New stations are filed under codes such as CC30, and Marina South is listed though it isn't open. `scripts/fetch-stations.mjs` handles both.
 
 ## Keys and privacy

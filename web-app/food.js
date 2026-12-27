@@ -1,11 +1,14 @@
-// The food list for one station or bus stop. Every fetch is billed to the owner's Google
-// key, so it happens once per place opened, and nothing from Google is written to storage.
+// The food list for one station or bus stop. With a Google key it shows Google's ratings and
+// reviews. Every such fetch is billed to the owner, so it happens once per place opened, and
+// nothing from Google is written to storage. Without one, or once the day's allowance is used,
+// it shows the places saved in static-data/food.json, each linking to its page on Google Maps.
 import { $, el } from './dom.js';
 
+const NEAR_M = 500; // keep in step with RADIUS_M in scripts/fetch-food.py
+const PAGE = 30;
 const ERRORS = {
-  missing_google_key: "Ratings aren't switched on yet. The link below opens the same search in Google Maps.",
-  google_rejected_key: 'Google rejected the key. Check GOOGLE_MAPS_KEY as the README describes.',
-  google_limit: "Today's allowance of Google lookups is used up. The link below still works.",
+  google_rejected_key: 'Google rejected the key, so ratings are missing here. Check GOOGLE_MAPS_KEY as the README describes. ',
+  google_limit: "Today's allowance of Google ratings is used up. ",
 };
 const PRICE = {
   PRICE_LEVEL_FREE: 'Free', PRICE_LEVEL_INEXPENSIVE: '$', PRICE_LEVEL_MODERATE: '$$',
@@ -28,11 +31,12 @@ const spell = (text) => text
   .replace(/\b[A-Z][a-z]+\b/g, (word) => LONG[word] ?? word);
 
 // Both naming the spot and centring the map on it. Coordinates written into the search
-// words don't work: Google Maps treats them loosely and shows places across the island.
+// words don't work: Google Maps treats them loosely and shows places across the island. This only opens the area;
+// Google decides the order, and its app measures distance from the phone, not from the stop.
 export function mapsLink({ name, area, lat, lng }) {
   const place = spell(name);
   const road = area && !/Interchange|Station|Terminal/.test(place) ? `, ${spell(area)}` : ''; // those names are enough
-  const words = `food near ${place}${road} Singapore`;
+  const words = `restaurants near ${place}${road} Singapore`;
   return `https://www.google.com/maps/search/${encodeURIComponent(words)}/@${lat},${lng},17z`;
 }
 
@@ -54,20 +58,96 @@ export function hideFood() {
 async function load(place) {
   places = null;
   $('food-results').hidden = true;
+  $('food-more').hidden = true;
+  $('food-hint').hidden = true;
+  $('food-maps').hidden = true;
+  $('food-credit').hidden = true;
   $('food-note').textContent = 'Loading food places';
   try {
     const res = await fetch(`/api/food?lat=${place.lat}&lng=${place.lng}`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
     if (shown !== place.id) return;
-    places = data.places.map((p) => ({ ...p, metres: Math.min(...place.points.map((at) => distance(at, [p.lat, p.lng]))) }));
+    places = data.places.map((p) => ({ ...p, metres: nearest(place, p.lat, p.lng) }));
     render();
   } catch (e) {
-    if (shown !== place.id) return;
-    shown = null; // so that opening it again retries
-    $('food-note').textContent = ERRORS[e.message] ?? "Can't get the food list right now. The link below still works.";
+    if (shown === place.id) await showSaved(place, ERRORS[e.message] ?? '');
   }
 }
+
+// ---------- places saved in the app ----------
+
+async function showSaved(place, why) {
+  let list;
+  try {
+    list = await savedNear(place);
+  } catch {
+    if (shown !== place.id) return;
+    shown = null; // so that opening it again retries
+    $('food-note').textContent = "Can't load the food list. Check your connection.";
+    $('food-maps').hidden = false;
+    return;
+  }
+  if (shown !== place.id) return;
+  $('food-bar').hidden = true;
+  $('food-results').hidden = !list.length;
+  $('places').replaceChildren();
+  const more = () => {
+    const from = $('places').children.length;
+    $('places').append(...list.slice(from, from + PAGE).map(savedRow));
+    const left = list.length - $('places').children.length;
+    $('food-more').hidden = !left;
+    $('food-more').textContent = `Show more (${left} left)`;
+  };
+  $('food-more').onclick = more;
+  more();
+  $('food-credit').hidden = false;
+  $('food-maps').hidden = !!list.length;
+  $('food-hint').hidden = !list.length;
+  $('food-hint').textContent = `Nearest to ${place.area ? 'the stop' : 'a station exit'} first. Tap a place for its ratings and reviews on Google Maps.`;
+  $('food-note').textContent = why + (list.length
+    ? `${list.length} food places within ${NEAR_M} m in a straight line, so the walk may be longer. Some may have closed or moved.`
+    : `No food places are listed within ${NEAR_M} m.`);
+}
+
+// The list is stored in squares of 0.01 degrees, about 1 km. Get each one within reach.
+async function savedNear(place) {
+  const reach = NEAR_M / 111_000;
+  const squares = (i) => {
+    const all = place.points.map((p) => p[i]);
+    const first = Math.floor((Math.min(...all) - reach) * 100);
+    const last = Math.floor((Math.max(...all) + reach) * 100);
+    return Array.from({ length: last - first + 1 }, (_, n) => first + n);
+  };
+  const files = squares(0).flatMap((lat) => squares(1).map((lng) => `/static-data/food/${lat}_${lng}.json`));
+  const parts = await Promise.all(files.map(async (file) => {
+    const res = await fetch(file);
+    if (res.status === 404) return []; // nothing to eat in that square
+    if (!res.ok) throw new Error('food list');
+    return res.json();
+  }));
+  return parts.flat()
+    .map(([name, kind, address, lat, lng]) => ({ name, kind, address, metres: nearest(place, lat, lng) }))
+    .filter((p) => p.metres <= NEAR_M)
+    .sort((a, b) => a.metres - b.metres);
+}
+
+function savedRow(p) {
+  const query = [p.name, p.address, 'Singapore'].filter(Boolean).join(', ');
+  const a = link('', `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`);
+  a.className = 'saved';
+  const words = el('span');
+  words.append(el('strong', null, p.name), el('span', 'facts', [p.kind, p.address].filter(Boolean).join(' · ')));
+  a.append(words, el('span', 'far', far(p.metres)));
+  const li = el('li');
+  li.append(a);
+  return li;
+}
+
+// ---------- shared ----------
+
+const far = (metres) => `${Math.max(10, Math.round(metres / 10) * 10)} m`;
+const nearest = (place, lat, lng) => Math.min(...place.points.map((at) => distance(at, [lat, lng])));
 
 export function distance([lat1, lng1], [lat2, lng2]) {
   const rad = Math.PI / 180;
@@ -75,12 +155,16 @@ export function distance([lat1, lng1], [lat2, lng2]) {
   return Math.hypot(x, (lat2 - lat1) * rad) * 6_371_000;
 }
 
+// ---------- Google's answer ----------
+
 // Pulls a rating towards 4.0 until enough people have voted, so that one
 // five-star vote doesn't beat a 4.6 from a thousand people.
 const score = (p) => (p.rating ? (p.rating * p.ratings + 4 * 50) / (p.ratings + 50) : 0);
 
 function render() {
   const list = [...places].sort(sort === 'near' ? (a, b) => a.metres - b.metres : (a, b) => score(b) - score(a));
+  $('food-bar').hidden = false;
+  $('food-maps').hidden = false;
   $('food-results').hidden = !list.length;
   $('places').replaceChildren(...list.map(row));
   $('food-note').textContent = list.length
@@ -103,7 +187,7 @@ function row(p) {
   const name = el('h2');
   name.append(link(p.name, p.url));
   const open = p.open === null ? null : p.open ? 'Open' : 'Closed';
-  const facts = [`${Math.max(10, Math.round(p.metres / 10) * 10)} m`, p.kind, PRICE[p.price], open];
+  const facts = [far(p.metres), p.kind, PRICE[p.price], open];
   li.append(name, el('p', 'score', p.rating ? `★ ${p.rating.toFixed(1)}` : 'No rating'),
     el('p', 'facts', facts.filter(Boolean).join(' · ')),
     el('p', 'count', p.ratings ? `${p.ratings.toLocaleString('en-SG')} rating${p.ratings === 1 ? '' : 's'}` : ''));
