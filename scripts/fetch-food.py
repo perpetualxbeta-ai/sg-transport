@@ -16,7 +16,7 @@ import pyarrow.fs as fs
 
 DATA = Path(__file__).resolve().parent.parent / "static-data"
 BUCKET = "overturemaps-us-west-2/release/"
-RADIUS_M = 500  # keep in step with NEAR_M in web-app/food.js
+RADIUS_M = 500  # keep in step with NEAR_M in web-app/nearby.js
 MIN_CONFIDENCE = 0.6  # Overture's own score that a place exists; lower ones are often gone
 NOT_FOOD = {
     "bar", "lounge", "brewery", "winery", "distillery", "alcoholic_beverage_venue",  # basic categories

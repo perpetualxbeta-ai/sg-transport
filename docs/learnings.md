@@ -11,6 +11,7 @@ Notes from building SG Transport (first called SG Bus Arrival), as of 27 Decembe
 | Saved stops update (stars in lists, link back to the saved list) | Built and tested in a phone-sized browser with simulated times. Not separately confirmed on a real phone. |
 | Food tab, saved list | Working on a phone, confirmed by the owner. |
 | Food tab, Google ratings | Built and tested with simulated Google answers. Not yet run with a real Google key. |
+| Parks & play tab | Built and tested in a phone-sized browser. Not yet confirmed on a phone. |
 | New name, icon and web address | In the code. Not yet confirmed on a phone, and the old worker may still be online. |
 | Delay alerts | Not built. |
 | Finding your way by location | Not built. |
@@ -52,6 +53,15 @@ The owner asked for a free option. These are from the providers' own pages, look
 | Tripadvisor | 5,000 calls a month | Needs a credit card |
 | Foursquare | 500 Pro calls a month | Premium calls are paid |
 
+## Parks, playgrounds and fitness corners
+
+- **No single list covers them.** NParks lists what is in its own parks. Sport Singapore's 2024 census lists fitness corners at HDB blocks. Neither has HDB playgrounds, so those come from OpenStreetMap.
+- **Playgrounds are the weakest part.** OpenStreetMap relies on volunteers, and many HDB playgrounds aren't drawn. 1,452 of the 5,210 stops show no playground within 500 m, and some of those will have one.
+- **The census mixes public and private.** It includes condos, schools and clubs. The script keeps a venue if its postal code is an HDB block, or if its name is clearly a public park or playground.
+- **The census rounds positions to about 100 m.** The script uses HDB's building outlines instead, so a fitness corner is placed at its block, not at the exact spot.
+- **Measure a park to its edge.** Its middle can be hundreds of metres from the gate. The nearest edge may still not be an entrance.
+- **data.gov.sg refuses Python's default user agent** with a 403, so the script sends its own.
+
 ## Keys and privacy
 
 - **The key stays on the server.** The browser only talks to the proxy, and a test checks that the key never appears in a response.
@@ -89,7 +99,7 @@ The owner asked for a free option. These are from the providers' own pages, look
 
 ## What the tests cover
 
-`npm test` runs the proxy tests against simulated LTA and Google replies: input checks, key handling, caching, errors, and tidying up the data. There are no automated tests for the web app itself; it was checked in a phone-sized browser. Real use still found problems those checks missed, such as how the Google Maps phone app handles a link.
+`npm test` runs the proxy tests against simulated LTA and Google replies: input checks, key handling, caching, errors, and tidying up the data. It also checks distances to parks and that stop 78201 lists its fitness corner. There are no automated tests for the app's pages; it was checked in a phone-sized browser. Real use still found problems those checks missed, such as how the Google Maps phone app handles a link.
 
 ## What the next features need
 

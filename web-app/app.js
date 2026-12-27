@@ -1,8 +1,17 @@
 import { $, el } from './dom.js';
 import { showFood, hideFood } from './food.js';
+import { showPlay, hidePlay } from './play.js';
 
 const REFRESH_MS = 20_000;
 const MAX_RESULTS = 30;
+// The tabs that list places near a station or stop.
+const PLACES = {
+  food: { show: showFood, hide: hideFood, title: 'Food', label: 'Find food near a station or stop', near: 'Food', see: 'food' },
+  play: {
+    show: showPlay, hide: hidePlay, title: 'Parks and play', label: 'Find parks and play near a station or stop',
+    near: 'Parks and play', see: 'parks, playgrounds and fitness corners',
+  },
+};
 const LOAD = { SEA: 'Seats', SDA: 'Standing', LSD: 'Packed' };
 const ERRORS = {
   missing_key: 'The server has no LTA key yet. Add LTA_ACCOUNT_KEY as the README describes.',
@@ -12,7 +21,7 @@ const ERRORS = {
 
 let stops = new Map(); // code -> { code, name, road, lat, lng }
 let stations = [];     // { id, name, points } per MRT or LRT station
-let tab = 'bus';       // or 'food'
+let tab = 'bus';       // or a key of PLACES
 let current = null;    // stop code on screen
 let board = null;      // last good answer for that stop, plus clock offset
 let timer = null;
@@ -50,21 +59,21 @@ function stopRow(s, href) {
   return li;
 }
 
-function renderFoodHome() {
+function renderPlacesHome() {
   const text = $('q').value.trim();
   const rail = text ? matches(stations, text) : [];
   const list = text ? search(text) : saved().map(describe).filter((s) => s.lat);
-  $('list-title').textContent = !text ? (list.length ? 'Food near your saved stops' : 'Type an MRT station or a bus stop to see food nearby.')
+  $('list-title').textContent = !text ? (list.length ? `${PLACES[tab].near} near your saved stops` : `Type an MRT station or a bus stop to see ${PLACES[tab].see} nearby.`)
     : rail.length || list.length ? 'Matching stations and stops'
     : 'No station or stop matches that.';
   $('stops').replaceChildren(
-    ...rail.map((s) => stopRow({ code: s.kind, name: s.name }, `food/${s.id}`)),
-    ...list.map((s) => stopRow(s, `food/${s.code}`)),
+    ...rail.map((s) => stopRow({ code: s.kind, name: s.name }, `${tab}/${s.id}`)),
+    ...list.map((s) => stopRow(s, `${tab}/${s.code}`)),
   );
 }
 
 function renderHome() {
-  if (tab === 'food') return renderFoodHome();
+  if (PLACES[tab]) return renderPlacesHome();
   const text = $('q').value.trim();
   const isCode = /^\d{5}$/.test(text);
   let list, title;
@@ -112,8 +121,10 @@ function renderHead() {
   $('save').textContent = on ? '★ Saved' : '☆ Save stop';
   $('save').setAttribute('aria-pressed', on);
   $('back').textContent = saved().length ? '‹ Saved stops' : '‹ Home';
-  $('food-here').href = `#food/${current}`;
-  $('food-here').hidden = !s.lat;
+  for (const key of Object.keys(PLACES)) {
+    $(`${key}-here`).href = `#${key}/${current}`;
+    $(`${key}-here`).hidden = !s.lat;
+  }
   document.title = `${s.name} | SG Transport`;
 }
 
@@ -175,7 +186,8 @@ async function refresh() {
 // ---------- navigation ----------
 
 // #83139 is a stop's arrivals, #food the food search, #food/83139 or #food/bugis-mrt a food list.
-function foodPlace(id) {
+// #play works the same way.
+function placeFor(id) {
   const station = stations.find((s) => s.id === id);
   if (station) {
     const { name, kind, points } = station;
@@ -191,20 +203,25 @@ function foodPlace(id) {
 
 function route() {
   const [first, id] = location.hash.slice(1).split('/');
-  tab = first === 'food' ? 'food' : 'bus';
+  tab = Object.hasOwn(PLACES, first) ? first : 'bus';
   current = /^\d{5}$/.test(first) ? first : null;
-  const place = tab === 'food' && id ? foodPlace(id) : null;
+  const place = PLACES[tab] && id ? placeFor(id) : null;
   board = null;
   clearTimeout(timer);
   notice('');
-  $(`tab-${tab}`).setAttribute('aria-current', 'page');
-  $(tab === 'food' ? 'tab-bus' : 'tab-food').removeAttribute('aria-current');
-  $('q-label').textContent = tab === 'food' ? 'Find food near a station or stop' : 'Find your bus stop';
-  $('q').placeholder = tab === 'food' ? 'MRT station, stop code or name' : 'Stop code or name';
+  for (const key of ['bus', ...Object.keys(PLACES)]) {
+    if (key === tab) $(`tab-${key}`).setAttribute('aria-current', 'page');
+    else $(`tab-${key}`).removeAttribute('aria-current');
+  }
+  $('q-label').textContent = PLACES[tab]?.label ?? 'Find your bus stop';
+  $('q').placeholder = PLACES[tab] ? 'MRT station, stop code or name' : 'Stop code or name';
   $('home').hidden = !!(current || place);
   $('board').hidden = !current;
-  $('food').hidden = !place;
-  if (!place) hideFood();
+  for (const [key, { hide }] of Object.entries(PLACES)) {
+    const open = place && key === tab;
+    $(key).hidden = !open;
+    if (!open) hide();
+  }
   if (current || place) {
     $('q').value = '';
     $('q').blur();
@@ -215,18 +232,18 @@ function route() {
     renderHead();
     refresh();
   } else if (place) {
-    document.title = `Food near ${place.name} | SG Transport`;
-    showFood(place);
+    document.title = `${PLACES[tab].near} near ${place.name} | SG Transport`;
+    PLACES[tab].show(place);
   } else {
-    document.title = tab === 'food' ? 'Food | SG Transport' : 'SG Transport';
+    document.title = PLACES[tab] ? `${PLACES[tab].title} | SG Transport` : 'SG Transport';
     renderHome();
   }
 }
 
 $('q').addEventListener('input', () => {
-  if (current || !$('food').hidden) {
+  if (current || $('home').hidden) {
     // Typing leaves the page on screen; keep what was typed.
-    history.pushState(null, '', tab === 'food' ? '#food' : location.pathname);
+    history.pushState(null, '', PLACES[tab] ? `#${tab}` : location.pathname);
     const text = $('q').value;
     route();
     $('q').value = text;
@@ -237,9 +254,9 @@ $('search').addEventListener('submit', (e) => {
   e.preventDefault();
   const text = $('q').value.trim();
   const [first] = search(text);
-  if (tab === 'food') {
+  if (PLACES[tab]) {
     const id = text && (matches(stations, text)[0]?.id ?? first?.code);
-    if (id) location.hash = `food/${id}`;
+    if (id) location.hash = `${tab}/${id}`;
     return;
   }
   const code = /^\d{5}$/.test(text) ? text : text && first?.code;
@@ -267,7 +284,7 @@ Promise.all([list('stops.json'), list('stations.json')]).then(([stopList, statio
     haystack: `${name} ${kind} station`.toLowerCase(),
   }));
   if (current) { renderHead(); renderBoard(); }
-  else if (tab === 'food' && $('home').hidden === false && location.hash.includes('/')) route();
+  else if (PLACES[tab] && $('home').hidden === false && location.hash.includes('/')) route();
   else if (!$('home').hidden) renderHome();
 });
 
