@@ -1,6 +1,6 @@
 {
-  "name": "SG Bus Arrival",
-  "short_name": "SG Bus",
+  "name": "SG Transport",
+  "short_name": "SG Transport",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b5d3b",

@@ -114,7 +114,7 @@ function renderHead() {
   $('back').textContent = saved().length ? '‹ Saved stops' : '‹ Home';
   $('food-here').href = `#food/${current}`;
   $('food-here').hidden = !s.lat;
-  document.title = `${s.name} | SG Bus Arrival`;
+  document.title = `${s.name} | SG Transport`;
 }
 
 function renderBoard() {
@@ -215,10 +215,10 @@ function route() {
     renderHead();
     refresh();
   } else if (place) {
-    document.title = `Food near ${place.name} | SG Bus Arrival`;
+    document.title = `Food near ${place.name} | SG Transport`;
     showFood(place);
   } else {
-    document.title = tab === 'food' ? 'Food | SG Bus Arrival' : 'SG Bus Arrival';
+    document.title = tab === 'food' ? 'Food | SG Transport' : 'SG Transport';
     renderHome();
   }
 }

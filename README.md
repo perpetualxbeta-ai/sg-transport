@@ -1,6 +1,6 @@
-# SG Bus Arrival
+# SG Transport
 
-Type a bus stop code and see the next three buses for every service. Times come from LTA DataMall's live arrival estimates.
+Type a bus stop code and see the next three buses for every service, or find food near a station or stop. Bus times come from LTA DataMall's live arrival estimates.
 
 ## Run it
 
