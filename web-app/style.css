@@ -49,12 +49,14 @@ ul, ol { list-style: none; padding: 0; }
   color: var(--muted); font: inherit; font-size: 1.5rem;
 }
 #stops .star[aria-pressed="true"] { color: var(--standing); }
+#stops .far { flex: none; margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+#locate:disabled { opacity: .6; cursor: default; }
 .back {
   display: inline-flex; align-items: center; min-height: 2.75rem; margin: -.5rem 0 .25rem;
   padding-right: 1rem; color: var(--seats); font-weight: 600; text-decoration: none;
 }
 .code { font-variant-numeric: tabular-nums; font-weight: 650; }
-.road, #stop-sub, #updated, #food-sub, #food-note, #food-credit, #play-sub, #play-note, #play-credit, footer { color: var(--muted); font-size: .9rem; }
+.road, #stop-sub, #updated, #food-sub, #food-note, #food-credit, #near-note, #play-sub, #play-note, #play-credit, footer { color: var(--muted); font-size: .9rem; }
 #notice { padding: .75rem 1rem; margin-bottom: 1rem; border-radius: .6rem; background: var(--card); border: 1px solid var(--line); }
 .stop-head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; margin-bottom: 1rem; }
 h1 { font-size: 1.45rem; line-height: 1.2; overflow-wrap: anywhere; }
@@ -85,15 +87,16 @@ h1 { font-size: 1.45rem; line-height: 1.2; overflow-wrap: anywhere; }
   background: none; color: inherit; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer;
 }
 #play-filter button[aria-pressed="true"] { background: var(--plate); color: #fff; }
-#food-note, #play-note { margin-top: .75rem; }
+#food-note, #play-note, #near-note { margin-top: .75rem; }
 #food-sub, #play-sub { margin-bottom: 1rem; }
 #food-hint { margin-bottom: .75rem; }
 #food-credit, #play-credit { margin-top: .5rem; }
 #food-credit a, #play-credit a { color: inherit; }
-#food-more {
+#food-more, #near-link, #locate {
   width: 100%; min-height: 2.75rem; margin-top: .75rem; border: 1px solid var(--plate); border-radius: .6rem;
   background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer;
 }
+#near-link { display: grid; place-items: center; margin: 0 0 1rem; text-decoration: none; background: var(--plate); color: #fff; }
 .saved { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 1rem; color: inherit; text-decoration: none; }
 .saved > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .saved strong, .saved .facts { display: block; }

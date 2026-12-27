@@ -27,8 +27,12 @@
 <main>
   <p id="notice" role="status" hidden></p>
   <section id="home">
+    <a id="near-link" href="#near" hidden>Stops near me</a>
+    <a id="near-back" class="back" href="#" hidden></a>
     <h2 id="list-title"></h2>
     <ul id="stops"></ul>
+    <p id="near-note" role="status" hidden></p>
+    <button id="locate" type="button" hidden>Update my location</button>
   </section>
   <section id="board" hidden>
     <a id="back" class="back" href="#">‹ Home</a>
@@ -39,6 +43,7 @@
     <ol id="services"></ol>
     <p id="updated"></p>
     <nav class="jumps" aria-label="Near this stop">
+      <a id="walk-here" class="jump" target="_blank" rel="noopener">Walk to this stop on Google Maps ›</a>
       <a id="food-here" class="jump">Food near this stop ›</a>
       <a id="play-here" class="jump">Parks, playgrounds and fitness corners ›</a>
     </nav>

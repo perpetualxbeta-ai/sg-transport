@@ -14,7 +14,8 @@ Notes from building SG Transport (first called SG Bus Arrival), as of 27 Decembe
 | Parks & play tab | Built and tested in a phone-sized browser. Not yet confirmed on a phone. |
 | New name, icon and web address | In the code. Not yet confirmed on a phone, and the old worker may still be online. |
 | Delay alerts | Not built. |
-| Finding your way by location | Not built. |
+| Stops near me | Built and tested in a phone-sized browser with simulated locations. Not yet confirmed on a phone. |
+| Directions inside the app | Not built. Each stop links to walking directions on Google Maps. |
 | Next stops during the ride | Not built. |
 
 ## LTA DataMall
@@ -62,6 +63,13 @@ The owner asked for a free option. These are from the providers' own pages, look
 - **Measure a park to its edge.** Its middle can be hundreds of metres from the gate. The nearest edge may still not be an entrance.
 - **data.gov.sg refuses Python's default user agent** with a 403, so the script sends its own.
 
+## Stops near me
+
+- **The phone does the search.** All the stops are already on it, so finding the closest ones needs no server and no key, and the location never leaves the app.
+- **Phones can be vague about where they are.** With precise location off, a position can be kilometres out. The app says so when the phone reports an accuracy worse than 100 m.
+- **Straight-line distance can mislead.** The nearest stop may be across an expressway or serve the opposite direction, so check the road name and where each bus is heading.
+- **Location needs https.** It works on `localhost` and the online app, but not at a plain `http://` address on a phone.
+
 ## Keys and privacy
 
 - **The key stays on the server.** The browser only talks to the proxy, and a test checks that the key never appears in a response.
@@ -99,12 +107,12 @@ The owner asked for a free option. These are from the providers' own pages, look
 
 ## What the tests cover
 
-`npm test` runs the proxy tests against simulated LTA and Google replies: input checks, key handling, caching, errors, and tidying up the data. It also checks distances to parks and that stop 78201 lists its fitness corner. There are no automated tests for the app's pages; it was checked in a phone-sized browser. Real use still found problems those checks missed, such as how the Google Maps phone app handles a link.
+`npm test` runs the proxy tests against simulated LTA and Google replies: input checks, key handling, caching, errors, and tidying up the data. It also checks distances to parks, the order of the closest stops, and that stop 78201 lists its fitness corner. There are no automated tests for the app's pages; it was checked in a phone-sized browser. Real use still found problems those checks missed, such as how the Google Maps phone app handles a link.
 
 ## What the next features need
 
 These are suggestions, not decisions.
 
 - **Delay alerts:** LTA's arrival reply has no "delayed" flag that the app uses. One approach is to remember earlier estimates for the same bus and flag it when they keep slipping.
-- **Finding your way by location:** the stop list already includes coordinates, so "stops near me" is a small first step. Full directions would need more.
+- **Finding your way by location:** "Stops near me" is the first step. Choosing a destination and the bus that goes there needs LTA's bus route data, which isn't in the project yet.
 - **Next stops during the ride:** this needs LTA's bus route data, which isn't in the project yet.

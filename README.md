@@ -10,6 +10,10 @@ You need Node 22 or newer and an LTA DataMall **API Account Key** (free, request
 2. Create `proxy-worker/.dev.vars` containing one line: `LTA_ACCOUNT_KEY=your-key`. Git ignores this file.
 3. Run `npm run dev` and open the address it prints. Try stop 83139.
 
+## Find stops near you
+
+Tap **Stops near me** on the Buses tab and allow location. It lists the 10 closest stops with their distances, nearest first. Each stop's page has a link to walking directions on Google Maps. Your location is used on the phone only; it isn't saved or sent to the app's server. Phones share location only with https addresses, so on a phone this needs the online app.
+
 ## Save stops
 
 Tap the star beside a stop in the list, or **Save stop** on its page. Saved stops are listed when the app opens and stay on that phone only. Tap the star again to remove one.

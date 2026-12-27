@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { playNear } from '../web-app/nearby.js';
+import { closestStops, far, playNear } from '../web-app/nearby.js';
 
 const load = async (file) => JSON.parse(await readFile(new URL(`../static-data/${file}`, import.meta.url), 'utf8'));
 const at = (...points) => ({ points });
@@ -30,4 +30,17 @@ test('the saved list has the fitness corner by stop 78201', async () => {
   assert.deepEqual([near[0].kind, near[0].where], ['fitness', 'Blk 226 Pasir Ris Street 21']);
   assert.ok(near[0].metres < 100);
   assert.deepEqual(new Set(near.map((p) => p.kind)), new Set(['park', 'play', 'fitness']));
+});
+
+test('the closest stops come nearest first, with distances', async () => {
+  const stops = (await load('stops.json')).map(([code, , , lat, lng]) => ({ code, lat, lng }));
+  const { lat, lng } = stops.find((s) => s.code === '78201');
+  const found = closestStops(stops, [lat, lng], 10);
+  assert.equal(found.length, 10);
+  assert.deepEqual([found[0].code, found[0].metres], ['78201', 0]);
+  assert.ok(found.every((s, i) => !i || s.metres >= found[i - 1].metres));
+});
+
+test('distances read as metres, then kilometres', () => {
+  assert.deepEqual([0, 123, 994, 996, 1449].map(far), ['10 m', '120 m', '990 m', '1.0 km', '1.4 km']);
 });

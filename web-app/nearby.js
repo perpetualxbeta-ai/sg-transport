@@ -12,7 +12,16 @@ export function distance([lat1, lng1], [lat2, lng2]) {
 // From the stop, or from whichever station exit is closest.
 export const nearest = (place, lat, lng) => Math.min(...place.points.map((at) => distance(at, [lat, lng])));
 
-export const far = (metres) => `${Math.max(10, Math.round(metres / 10) * 10)} m`;
+export function far(metres) {
+  const rounded = Math.max(10, Math.round(metres / 10) * 10);
+  return rounded < 1000 ? `${rounded} m` : `${(metres / 1000).toFixed(1)} km`;
+}
+
+// The `count` stops closest to `at`, nearest first, each with its distance.
+export const closestStops = (stops, at, count) => stops
+  .map((s) => ({ ...s, metres: distance(at, [s.lat, s.lng]) }))
+  .sort((a, b) => a.metres - b.metres)
+  .slice(0, count);
 
 // The point of a park closest to `at`: `at` itself when it is inside.
 function closestOn(ring, at) {
