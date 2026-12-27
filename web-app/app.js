@@ -2,6 +2,8 @@ import { $, el } from './dom.js';
 import { closestStops, far } from './nearby.js';
 import { showFood, hideFood } from './food.js';
 import { showPlay, hidePlay } from './play.js';
+import { showGo, hideGo, renderGo } from './go.js';
+import { busTimes, clock, stillDue } from './times.js';
 
 const REFRESH_MS = 20_000;
 const MAX_RESULTS = 30;
@@ -17,7 +19,6 @@ const PLACES = {
     near: 'Parks and play', see: 'parks, playgrounds and fitness corners',
   },
 };
-const LOAD = { SEA: 'Seats', SDA: 'Standing', LSD: 'Packed' };
 const ERRORS = {
   missing_key: 'The server has no LTA key yet. Add LTA_ACCOUNT_KEY as the README describes.',
   lta_rejected_key: 'LTA rejected the key. Check LTA_ACCOUNT_KEY.',
@@ -27,6 +28,8 @@ const ERRORS = {
 let stops = new Map(); // code -> { code, name, road, lat, lng }
 let stations = [];     // { id, name, points } per MRT or LRT station
 let tab = 'bus';       // or a key of PLACES
+let picker = null;     // on pages that search for a station or stop: { path, label, prompt, savedTitle }
+let goFrom = null;     // the stop code "Which bus goes there" starts from
 let current = null;    // stop code on screen
 let board = null;      // last good answer for that stop, plus clock offset
 let timer = null;
@@ -70,25 +73,26 @@ function stopRow(s, href) {
   return li;
 }
 
-function renderPlacesHome() {
+function renderPicker() {
   const text = $('q').value.trim();
   const rail = text ? matches(stations, text) : [];
-  const list = text ? search(text) : saved().map(describe).filter((s) => s.lat);
-  $('list-title').textContent = !text ? (list.length ? `${PLACES[tab].near} near your saved stops` : `Type an MRT station or a bus stop to see ${PLACES[tab].see} nearby.`)
+  const list = (text ? search(text) : saved().map(describe).filter((s) => s.lat)).filter((s) => s.code !== goFrom);
+  $('list-title').textContent = !text ? (list.length ? picker.savedTitle : picker.prompt)
     : rail.length || list.length ? 'Matching stations and stops'
     : 'No station or stop matches that.';
   $('stops').replaceChildren(
-    ...rail.map((s) => stopRow({ code: s.kind, name: s.name }, `${tab}/${s.id}`)),
-    ...list.map((s) => stopRow(s, `${tab}/${s.code}`)),
+    ...rail.map((s) => stopRow({ code: s.kind, name: s.name }, `${picker.path}/${s.id}`)),
+    ...list.map((s) => stopRow(s, `${picker.path}/${s.code}`)),
   );
 }
 
 function renderHome() {
   const text = $('q').value.trim();
-  const nearList = near && !text;
-  $('near-link').hidden = !!PLACES[tab] || near || !!text;
+  const nearList = near && !text && !picker;
+  $('near-link').hidden = !!picker || near || !!text;
+  $('go-from').hidden = !goFrom;
   for (const id of ['near-back', 'near-note', 'locate']) $(id).hidden = !nearList;
-  if (PLACES[tab]) return renderPlacesHome();
+  if (picker) return renderPicker();
   if (nearList) return renderNear();
   const isCode = /^\d{5}$/.test(text);
   let list, title;
@@ -177,11 +181,6 @@ function renderNear() {
 
 // ---------- arrivals ----------
 
-function minutes(eta, now) {
-  const m = Math.floor((eta - now) / 60_000);
-  return m < 1 ? 'Arr' : `${m} min`;
-}
-
 const homeLabel = () => (saved().length ? '‹ Saved stops' : '‹ Home');
 
 function renderHead() {
@@ -199,32 +198,28 @@ function renderHead() {
     $(`${key}-here`).href = `#${key}/${current}`;
     $(`${key}-here`).hidden = !s.lat;
   }
+  $('go-here').href = `#go/${current}`;
+  $('go-here').hidden = !s.lat;
   document.title = `${s.name} | SG Transport`;
 }
 
 function renderBoard() {
   if (!board) return;
   const now = Date.now() + board.offset;
+  if (goFrom) return renderGo(board, now);
   const rows = [];
   for (const s of board.services) {
-    const buses = s.buses.filter((b) => b.eta > now - 60_000); // gone a minute ago: drop it
+    const buses = stillDue(s.buses, now);
     if (!buses.length) continue;
     const li = el('li');
     const info = el('div');
-    const times = el('div', 'buses');
-    for (const b of buses) {
-      const cell = el('div', 'bus');
-      cell.append(el('span', 'eta', minutes(b.eta, now)));
-      cell.append(b.live ? el('span', b.load, LOAD[b.load] ?? '') : el('span', 'timetable', 'Timetable'));
-      times.append(cell);
-    }
     if (stops.has(s.destination)) info.append(el('p', 'dest', `To ${stops.get(s.destination).name}`));
-    info.append(times);
+    info.append(busTimes(buses, now));
     li.append(el('span', 'plate', s.service), info);
     rows.push(li);
   }
   $('services').replaceChildren(...rows);
-  const at = new Date(board.fetchedAt).toLocaleTimeString('en-SG', { timeZone: 'Asia/Singapore', hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  const at = clock(board.fetchedAt);
   $('updated').textContent = rows.length
     ? `Updated ${at}. "Timetable" means the bus isn't being tracked live yet.`
     : `No buses are due at this stop right now. Check the code if you expected some. Updated ${at}.`;
@@ -237,17 +232,18 @@ function notice(text) {
 
 async function refresh() {
   clearTimeout(timer);
-  const stop = current;
+  const watched = () => current ?? ($('go').hidden ? null : goFrom);
+  const stop = watched();
   if (!stop || document.hidden) return;
   try {
     const res = await fetch(`/api/arrivals?stop=${stop}`);
     const data = await res.json();
-    if (stop !== current) return; // moved to another stop meanwhile
+    if (stop !== watched()) return; // moved to another stop meanwhile
     if (!res.ok) throw new Error(data.error);
     board = { ...data, offset: data.now - Date.now() };
     notice('');
   } catch (e) {
-    if (stop !== current) return;
+    if (stop !== watched()) return;
     const why = ERRORS[e.message] ?? "Can't reach the arrival service. Check your connection.";
     if (!board) $('updated').textContent = '';
     notice(board ? `${why} Showing the last times received; retrying.` : `${why} Retrying.`);
@@ -260,7 +256,8 @@ async function refresh() {
 // ---------- navigation ----------
 
 // #83139 is a stop's arrivals, #food the food search, #food/83139 or #food/bugis-mrt a food list.
-// #play works the same way. #near is the stops closest to the phone.
+// #play works the same way. #go/83139 asks where to go from that stop, and #go/83139/bugis-mrt lists the buses.
+// #near is the stops closest to the phone.
 function placeFor(id) {
   const station = stations.find((s) => s.id === id);
   if (station) {
@@ -276,11 +273,22 @@ function placeFor(id) {
 }
 
 function route() {
-  const [first, id] = location.hash.slice(1).split('/');
+  const [first, second, third] = location.hash.slice(1).split('/');
+  goFrom = first === 'go' && /^\d{5}$/.test(second) ? second : null;
+  const id = goFrom ? third : second;
   tab = Object.hasOwn(PLACES, first) ? first : 'bus';
   current = /^\d{5}$/.test(first) ? first : null;
-  near = first === 'near' || (near && !!current); // a stop opened from the list leads back to it
-  const place = PLACES[tab] && id ? placeFor(id) : null;
+  near = first === 'near' || (near && !!(current ?? goFrom)); // a stop opened from the list leads back to it
+  const from = goFrom && describe(goFrom);
+  picker = from ? {
+    path: `go/${goFrom}`, label: 'Where are you going?', savedTitle: 'Your saved stops',
+    prompt: `Type an MRT station or a bus stop to see which buses go there from ${from.name}.`,
+  } : PLACES[tab] ? {
+    path: tab, label: PLACES[tab].label, savedTitle: `${PLACES[tab].near} near your saved stops`,
+    prompt: `Type an MRT station or a bus stop to see ${PLACES[tab].see} nearby.`,
+  } : null;
+  // "Which bus goes there" also needs to know where the starting stop is.
+  const place = picker && id && (!from || from.lat) ? placeFor(id) : null;
   board = null;
   clearTimeout(timer);
   notice('');
@@ -288,14 +296,20 @@ function route() {
     if (key === tab) $(`tab-${key}`).setAttribute('aria-current', 'page');
     else $(`tab-${key}`).removeAttribute('aria-current');
   }
-  $('q-label').textContent = PLACES[tab]?.label ?? 'Find your bus stop';
-  $('q').placeholder = PLACES[tab] ? 'MRT station, stop code or name' : 'Stop code or name';
+  $('q-label').textContent = picker?.label ?? 'Find your bus stop';
+  $('q').placeholder = picker ? 'MRT station, stop code or name' : 'Stop code or name';
   $('home').hidden = !!(current || place);
   $('board').hidden = !current;
   for (const [key, { hide }] of Object.entries(PLACES)) {
     const open = place && key === tab;
     $(key).hidden = !open;
     if (!open) hide();
+  }
+  $('go').hidden = !(from && place);
+  if ($('go').hidden) hideGo();
+  if (from) {
+    $('go-from').textContent = `‹ ${from.name}`;
+    $('go-from').href = `#${goFrom}`;
   }
   if (current || place) {
     $('q').value = '';
@@ -306,11 +320,15 @@ function route() {
     $('updated').textContent = 'Loading arrivals';
     renderHead();
     refresh();
+  } else if (from && place) {
+    document.title = `Buses to ${place.name} | SG Transport`;
+    showGo(from, place, stops);
+    refresh();
   } else if (place) {
     document.title = `${PLACES[tab].near} near ${place.name} | SG Transport`;
     PLACES[tab].show(place);
   } else {
-    document.title = PLACES[tab] ? `${PLACES[tab].title} | SG Transport` : near ? 'Stops near me | SG Transport' : 'SG Transport';
+    document.title = from ? 'Which bus goes there | SG Transport' : PLACES[tab] ? `${PLACES[tab].title} | SG Transport` : near ? 'Stops near me | SG Transport' : 'SG Transport';
     $('near-back').textContent = homeLabel();
     renderHome();
     if (near && !(here && Date.now() - here.time < FRESH_MS)) locate();
@@ -320,7 +338,7 @@ function route() {
 $('q').addEventListener('input', () => {
   if (current || $('home').hidden) {
     // Typing leaves the page on screen; keep what was typed.
-    history.pushState(null, '', PLACES[tab] ? `#${tab}` : location.pathname);
+    history.pushState(null, '', picker ? `#${picker.path}` : location.pathname);
     const text = $('q').value;
     route();
     $('q').value = text;
@@ -331,9 +349,9 @@ $('search').addEventListener('submit', (e) => {
   e.preventDefault();
   const text = $('q').value.trim();
   const [first] = search(text);
-  if (PLACES[tab]) {
-    const id = text && (matches(stations, text)[0]?.id ?? first?.code);
-    if (id) location.hash = `${tab}/${id}`;
+  if (picker) {
+    const id = text && (matches(stations, text)[0]?.id ?? search(text).find((s) => s.code !== goFrom)?.code);
+    if (id) location.hash = `${picker.path}/${id}`;
     return;
   }
   const code = /^\d{5}$/.test(text) ? text : text && first?.code;
@@ -363,7 +381,7 @@ Promise.all([list('stops.json'), list('stations.json')]).then(([stopList, statio
   }));
   stopsLoaded = true;
   if (current) { renderHead(); renderBoard(); }
-  else if (PLACES[tab] && $('home').hidden === false && location.hash.includes('/')) route();
+  else if (picker && !$('home').hidden && location.hash.includes('/')) route();
   else if (!$('home').hidden) renderHome();
 });
 

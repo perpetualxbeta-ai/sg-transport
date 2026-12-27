@@ -56,7 +56,10 @@ export function normalise(raw) {
       if (Number.isNaN(eta)) continue; // LTA sends blanks when there is no further bus
       const id = `${s.ServiceNo}|${bus.DestinationCode}|${bus.VisitNumber}`;
       if (!rows.has(id)) {
-        rows.set(id, { service: s.ServiceNo, operator: s.Operator, destination: bus.DestinationCode, buses: [] });
+        rows.set(id, {
+          service: s.ServiceNo, operator: s.Operator, destination: bus.DestinationCode,
+          visit: Number(bus.VisitNumber) || 1, buses: [],
+        });
       }
       rows.get(id).buses.push({
         eta,

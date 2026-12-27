@@ -50,6 +50,11 @@ test('reports a rejected key, an outage and a missing key; does not cache failur
   assert.equal((await get('?stop=10004')).status, 200);
 });
 
+test('says which visit of a loop a bus is on', () => {
+  const rows = normalise({ Services: [service('15', bus(), bus({ VisitNumber: '2' }))] });
+  assert.deepEqual(rows.map((r) => r.visit), [1, 2]);
+});
+
 test('drops blank buses, marks timetable-only times, sorts numerically', () => {
   const rows = normalise({ Services: [service('100', bus()), service('15', bus({ Monitored: 0 })), service('9'), service('15A', bus())] });
   assert.deepEqual(rows.map(r => r.service), ['15', '15A', '100']);

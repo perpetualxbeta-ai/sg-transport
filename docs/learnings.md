@@ -11,12 +11,14 @@ Notes from building SG Transport (first called SG Bus Arrival), as of 27 Decembe
 | Saved stops update (stars in lists, link back to the saved list) | Built and tested in a phone-sized browser with simulated times. Not separately confirmed on a real phone. |
 | Food tab, saved list | Working on a phone, confirmed by the owner. |
 | Food tab, Google ratings | Built and tested with simulated Google answers. Not yet run with a real Google key. |
-| Parks & play tab | Built and tested in a phone-sized browser. Not yet confirmed on a phone, nor that the fitness corner it lists by stop 78201 (Blk 226 Pasir Ris Street 21) is the one the owner had in mind. |
+| Parks & play tab | Working, confirmed by the owner, including that the fitness corner by stop 78201 (Blk 226 Pasir Ris Street 21) is the one they had in mind. |
 | New web address | Showing bus times on a phone, confirmed by the owner. The old worker may still be online. |
 | New name and icon | In the code. Not separately confirmed on a phone. |
 | Delay alerts | Not built. |
-| Stops near me | Built and tested in a phone-sized browser with simulated locations. Not yet confirmed on a phone. |
-| Directions inside the app | Not built. Each stop links to walking directions on Google Maps. |
+| Stops near me | Working, confirmed by the owner. |
+| Which bus goes there | Direct buses only. Built and tested in a phone-sized browser with real routes and simulated times. Not yet confirmed on a phone. |
+| Trips with a change of bus or MRT | Not built. The app links to Google Maps for these. |
+| Walking directions inside the app | Not built. Each stop links to Google Maps. |
 | Next stops during the ride | Not built. |
 
 ## LTA DataMall
@@ -27,7 +29,7 @@ Notes from building SG Transport (first called SG Bus Arrival), as of 27 Decembe
 - **Missing buses come back as blanks.** LTA always sends three bus slots per service and leaves unused ones empty, so the proxy drops any without a valid time.
 - **A loop service can call at the same stop twice.** The proxy splits rows by service, destination and visit number so the two directions don't mix.
 - **The stop list comes in pages of 500.** `npm run stops` keeps asking until a page comes back short.
-- **The current stop list came from BusRouter SG**, not directly from LTA. It has 5,210 stops, copied on 27 December 2026. It will go out of date until it is refreshed with `npm run stops`.
+- **The current stops and routes came from BusRouter SG**, not directly from LTA: 5,210 stops and 605 services, copied on 27 December 2026. No licence is stated for that copy, and it will go out of date, so replace it with LTA's own using `npm run stops`. That script's routes part has only been run against simulated LTA replies.
 
 ## Food and Google Maps
 
@@ -72,6 +74,14 @@ The owner asked for a free option. These are from the providers' own pages, look
 - **Ask for a fresh position each time.** Letting the browser reuse a recent one made "Update my location" appear to do nothing in testing.
 - **Location needs https.** It works on `localhost` and the online app, but not at a plain `http://` address on a phone.
 
+## Which bus goes there
+
+- **The phone works it out.** The routes are about 220 KB (roughly 40 KB sent), so the whole list is loaded when first needed. Only the live times need the server.
+- **Direction matters.** A bus with the right number may be going the other way, or ending early. A live bus counts only if the stop where it ends is at or after the stop to get off at.
+- **Loops call at some stops twice.** The app picks the visit with the shorter ride and uses LTA's visit number to show only those buses.
+- **The best stop may be across the road.** From stop 83139, bus 15 takes 41 stops to Pasir Ris. From stop 83159, 60 m away, it takes 28. So the app also checks stops within 500 m.
+- **There are no ride times.** The saved routes only have the order of stops. The app shows the number of stops, and uses a rough 1.5 minutes per stop only to sort the list.
+
 ## Keys and privacy
 
 - **The key stays on the server.** The browser only talks to the proxy, and a test checks that the key never appears in a response.
@@ -109,12 +119,12 @@ The owner asked for a free option. These are from the providers' own pages, look
 
 ## What the tests cover
 
-`npm test` runs the proxy tests against simulated LTA and Google replies: input checks, key handling, caching, errors, and tidying up the data. It also checks distances to parks, the order of the closest stops, and that stop 78201 lists its fitness corner. There are no automated tests for the app's pages; it was checked in a phone-sized browser. Real use still found problems those checks missed, such as how the Google Maps phone app handles a link.
+`npm test` runs the proxy tests against simulated LTA and Google replies: input checks, key handling, caching, errors, and tidying up the data. It also checks distances to parks, the order of the closest stops, that stop 78201 lists its fitness corner, and which buses go where, including loops and short trips. There are no automated tests for the app's pages; it was checked in a phone-sized browser. Real use still found problems those checks missed, such as how the Google Maps phone app handles a link.
 
 ## What the next features need
 
 These are suggestions, not decisions.
 
 - **Delay alerts:** LTA's arrival reply has no "delayed" flag that the app uses. One approach is to remember earlier estimates for the same bus and flag it when they keep slipping.
-- **Finding your way by location:** "Stops near me" is the first step. Choosing a destination and the bus that goes there needs LTA's bus route data, which isn't in the project yet.
-- **Next stops during the ride:** this needs LTA's bus route data, which isn't in the project yet.
+- **Trips with a change:** the saved routes could find where two buses meet, but sensible suggestions also need ride times and the MRT.
+- **Next stops during the ride:** the route data is now in `static-data/routes.json`. It still needs a way to pick the bus and follow the phone's location.
