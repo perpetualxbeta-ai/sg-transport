@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en-SG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SG Bus Arrival</title>
+<meta name="description" content="Live bus arrival times for every bus stop in Singapore.">
+<meta name="theme-color" content="#0b5d3b">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header>
+  <form id="search" role="search">
+    <label for="q">Find your bus stop</label>
+    <input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Stop code or name">
+  </form>
+</header>
+<main>
+  <p id="notice" role="status" hidden></p>
+  <section id="home">
+    <h2 id="list-title"></h2>
+    <ul id="stops"></ul>
+  </section>
+  <section id="board" hidden>
+    <a id="back" href="#">‹ Home</a>
+    <div class="stop-head">
+      <div><h1 id="stop-name"></h1><p id="stop-sub"></p></div>
+      <button id="save" type="button" aria-pressed="false">☆ Save stop</button>
+    </div>
+    <ol id="services"></ol>
+    <p id="updated"></p>
+  </section>
+</main>
+<footer>
+  Bus data from <a href="https://datamall.lta.gov.sg" rel="noopener">LTA DataMall</a>, Land Transport Authority of Singapore. Arrival times are estimates.
+</footer>
+</body>
+</html>

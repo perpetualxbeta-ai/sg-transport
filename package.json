@@ -1,0 +1,15 @@
+{
+  "name": "sg-bus",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "stops": "node scripts/fetch-stops.mjs",
+    "build": "node scripts/build.mjs",
+    "dev": "npm run build && wrangler dev --cwd proxy-worker",
+    "test": "node --test proxy-worker/test/*.test.js",
+    "deploy": "npm run build && wrangler deploy --cwd proxy-worker"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

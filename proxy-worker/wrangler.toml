@@ -1,0 +1,8 @@
+name = "sg-bus-proxy"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# The web app and the stop list are served from the same address as the API.
+# dist/ is assembled from web-app/ and static-data/ by `npm run build`.
+[assets]
+directory = "../dist"
