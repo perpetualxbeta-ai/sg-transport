@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0b5d3b"/>
+  <!-- map pin -->
+  <path fill="#fff" d="M256 446C214 384 116 306 116 206a140 140 0 0 1 280 0c0 100-98 178-140 240z"/>
+  <!-- bus front -->
+  <path fill="#0b5d3b" d="M194 122h124a26 26 0 0 1 26 26v114a18 18 0 0 1-18 18v14a10 10 0 0 1-10 10h-14a10 10 0 0 1-10-10v-14h-72v14a10 10 0 0 1-10 10h-14a10 10 0 0 1-10-10v-14a18 18 0 0 1-18-18V148a26 26 0 0 1 26-26z"/>
+  <rect x="188" y="146" width="136" height="68" rx="10" fill="#fff"/>
+  <circle cx="200" cy="247" r="13" fill="#f2b632"/>
+  <circle cx="312" cy="247" r="13" fill="#f2b632"/>
+</svg>

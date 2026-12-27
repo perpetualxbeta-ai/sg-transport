@@ -65,7 +65,7 @@ npx wrangler secret put LTA_ACCOUNT_KEY --cwd proxy-worker
 ## How it fits together
 
 - `proxy-worker/` holds the keys, asks LTA for arrivals and caches each stop for 15 seconds. It also asks Google for food places, which it never caches.
-- `web-app/` is the installable mobile web app. It refreshes every 20 seconds while open.
+- `web-app/` is the installable mobile web app. It refreshes every 20 seconds while open. The icon is drawn in `icon.svg`; after changing it, export both PNGs and raise the `?v=` number wherever they are used, so phones don't keep an old copy.
 - `static-data/` has the bus stops (`stops.json`) the MRT and LRT stations with their exits (`stations.json`) and the food places (`food.json`), which `npm run build` cuts into 1 km squares so a phone loads only what it needs.
 - `npm test` runs the proxy tests.
 
