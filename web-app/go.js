@@ -1,12 +1,12 @@
 // "Which bus goes there": the direct buses from one stop to a station or another stop.
 import { $, el } from './dom.js';
 import { NEAR_M, far, nearest } from './nearby.js';
-import { busesFor, rides, ridesNearby, stopsNear } from './routes.js';
+import { busesFor, loadRoutes, rides, ridesNearby, stopsNear } from './routes.js';
 import { busTimes, clock, stillDue } from './times.js';
 
 const MAX_NEARBY = 5;
 
-let routes = null;  // service -> its one or two directions, each a list of stop codes
+let routes = null;  // as loadRoutes() gives them
 let trip = null;    // { id, from, place, stops } on screen
 let direct = null;  // rides from the chosen stop, once worked out
 let latest = null;  // the last arrivals passed to renderGo
@@ -26,11 +26,7 @@ export async function showGo(from, place, stops) {
   $('go-nearby').hidden = true;
   $('go-note').textContent = 'Finding buses';
   try {
-    if (!routes) {
-      const res = await fetch('/static-data/routes.json');
-      if (!res.ok) throw new Error('routes');
-      routes = await res.json();
-    }
+    routes = await loadRoutes();
   } catch {
     if (trip !== mine) return;
     trip = null; // so that opening it again retries
@@ -85,10 +81,16 @@ function render() {
 function row({ ride, buses }, board, now) {
   const off = trip.stops.get(ride.alight);
   const info = el('div');
-  info.append(el('p', 'dest', `${ride.count} ${ride.count === 1 ? 'stop' : 'stops'} to ${off.name}, stop ${off.code}${
+  const dest = el('p', 'dest');
+  dest.append(el('span', null, `${ride.count} ${ride.count === 1 ? 'stop' : 'stops'} to ${off.name}, stop ${off.code}${
     off.code === trip.place.id ? '' : `, then ${far(ride.metres)} on foot`}`));
+  info.append(dest);
   if (buses.length) info.append(busTimes(buses, now));
   else if (board) info.append(el('p', 'timetable', 'None due right now'));
+  const follow = el('a', 'follow', 'Next stops ›');
+  follow.href = `#ride/${ride.service}/${ride.way}/${ride.off}`;
+  follow.setAttribute('aria-label', `Next stops on bus ${ride.service}`);
+  dest.append(follow);
   const li = el('li');
   li.append(el('span', 'plate', ride.service), info);
   return li;

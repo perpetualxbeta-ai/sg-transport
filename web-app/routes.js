@@ -2,6 +2,35 @@
 // No page code here, so test/routes.test.js can load it.
 import { NEAR_M, distance, nearest } from './nearby.js';
 
+let loaded = null; // service -> its one or two directions, each a list of stop codes
+
+export async function loadRoutes() {
+  if (!loaded) {
+    const res = await fetch('/static-data/routes.json');
+    if (!res.ok) throw new Error('routes');
+    loaded = await res.json();
+  }
+  return loaded;
+}
+
+// Which direction a live bus is going, given a stop it calls at and where it ends. Null if that isn't clear.
+export function wayOf(ways, stop, destination) {
+  const fits = ways.flatMap((codes, way) => {
+    const on = codes.indexOf(stop);
+    return on !== -1 && codes.includes(destination, on + 1) ? [way] : [];
+  });
+  return fits.length === 1 ? fits[0] : null;
+}
+
+// Every direction of the services whose number starts with `text`, the exact number first.
+export function servicesLike(routes, text) {
+  const wanted = text.toUpperCase();
+  return Object.keys(routes)
+    .filter((service) => service.startsWith(wanted))
+    .sort((a, b) => (b === wanted) - (a === wanted) || a.localeCompare(b, 'en', { numeric: true }))
+    .flatMap((service) => routes[service].map((codes, way) => ({ service, way, codes })));
+}
+
 // Rough costs in minutes, used only to choose a stop to get off at and to sort. Never shown as times.
 const RIDE_MIN = 1.5;  // per stop
 const WALK_M = 40;     // straight-line metres per minute: slow, because real walks are longer and riding is easier

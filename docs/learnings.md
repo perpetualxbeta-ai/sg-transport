@@ -19,7 +19,7 @@ Notes from building SG Transport (first called SG Bus Arrival), as of 27 Decembe
 | Which bus goes there | Working, confirmed by the owner. Direct buses only. |
 | Trips with a change of bus or MRT | Not built. The app links to Google Maps for these. |
 | Walking directions inside the app | Not built. Each stop links to Google Maps. |
-| Next stops during the ride | Not built. |
+| Next stops during the ride | Built and tested with simulated rides. Not yet tried on a real bus. |
 
 ## LTA DataMall
 
@@ -83,6 +83,14 @@ The owner asked for a free option. These are from the providers' own pages, look
 - **The best stop may be across the road.** From stop 83139, bus 15 takes 41 stops to Pasir Ris. From stop 83159, 60 m away, it takes 28. So the app also checks stops within 500 m.
 - **There are no ride times.** The saved routes only have the order of stops. The app shows the number of stops, and uses a rough 1.5 minutes per stop only to sort the list.
 
+## Next stops during the ride
+
+- **A web app can't follow a ride with the screen off.** Browsers [hold back location](https://www.w3.org/TR/geolocation/) while a page is hidden, so there is no alert from a pocket. The page asks the phone to keep the screen on instead, which works in iPhone home screen apps [from iOS 18.4](https://bugs.webkit.org/show_bug.cgi?id=254545). An alert with the screen off would need an app from the App Store or Play Store.
+- **One position isn't enough on a loop.** Both sides of a road look the same, so the app scores every part of the route and lets the direction of travel settle it. The first few hundred metres can be wrong on such roads.
+- **The saved routes have no road shapes.** The app draws straight lines between stops. In simulated rides along real road shapes, on about a quarter of the services, it had the right stop about 97 to 99% of the time. The misses were mostly on winding roads and detours.
+- **It can tell when the direction is wrong.** If the phone moves backwards along the chosen direction and forwards along the other, the page offers to switch.
+- **LTA's feed doesn't say which bus you are on.** The next stop comes from the phone's location, not from the bus.
+
 ## Keys and privacy
 
 - **The key stays on the server.** The browser only talks to the proxy, and a test checks that the key never appears in a response.
@@ -120,7 +128,7 @@ The owner asked for a free option. These are from the providers' own pages, look
 
 ## What the tests cover
 
-`npm test` runs the proxy tests against simulated LTA and Google replies: input checks, key handling, caching, errors, and tidying up the data. It also checks distances to parks, the order of the closest stops, that stop 78201 lists its fitness corner, and which buses go where, including loops and short trips. There are no automated tests for the app's pages; it was checked in a phone-sized browser. Real use still found problems those checks missed, such as how the Google Maps phone app handles a link.
+`npm test` runs the proxy tests against simulated LTA and Google replies: input checks, key handling, caching, errors, and tidying up the data. It also checks distances to parks, the order of the closest stops, that stop 78201 lists its fitness corner, and which buses go where, including loops and short trips, and following a ride, including loops, gaps and going the wrong way. There are no automated tests for the app's pages; it was checked in a phone-sized browser. Real use still found problems those checks missed, such as how the Google Maps phone app handles a link.
 
 ## What the next features need
 
@@ -128,4 +136,3 @@ These are suggestions, not decisions.
 
 - **Delay alerts:** LTA's arrival reply has no "delayed" flag that the app uses. One approach is to remember earlier estimates for the same bus and flag it when they keep slipping.
 - **Trips with a change:** the saved routes could find where two buses meet, but sensible suggestions also need ride times and the MRT.
-- **Next stops during the ride:** the route data is now in `static-data/routes.json`. It still needs a way to pick the bus and follow the phone's location.

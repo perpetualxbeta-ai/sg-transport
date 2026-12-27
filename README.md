@@ -1,6 +1,6 @@
 # SG Transport
 
-See the next three buses for every service at any bus stop, find the stops closest to you, see which bus goes where you're heading, or find food, parks, playgrounds and fitness corners near a station or stop. Bus times come from LTA DataMall's live arrival estimates.
+See the next three buses for every service at any bus stop, find the stops closest to you, see which bus goes where you're heading, follow your next stops during the ride, or find food, parks, playgrounds and fitness corners near a station or stop. Bus times come from LTA DataMall's live arrival estimates.
 
 ## Run it
 
@@ -17,6 +17,12 @@ Tap **Stops near me** on the Buses tab and allow location. It lists the 10 close
 ## See which bus goes there
 
 Open your stop, tap **Which bus goes there?**, then pick an MRT or LRT station or another stop. It lists the direct buses with their live times, where to get off, how many stops it takes and the walk at the end (up to 500 m). Stops within 500 m that have other direct buses, or a much shorter ride, are listed below. Trips that change bus or use the MRT aren't covered; a link opens those on Google Maps. Try stop 78201 to Pasir Ris.
+
+## See your next stops during the ride
+
+Tap **Next stops** beside a bus, or **On a bus? See your next stops** on the Buses tab and type the bus number. The page follows your location and shows the next stop and the ones after it. Tap the stop where you want to get off, and it counts down to it and tells you when to press the bell. From **Which bus goes there?**, that stop is already chosen.
+
+Keep the page open. Phones stop sharing location with web apps when the screen is off or another app is open, so there is no alert then; the page asks the phone to keep the screen on, and catches up when you come back. On an iPhone, keeping the screen on from the home screen app needs iOS 18.4 or later. Your location is used on the phone only.
 
 ## Save stops
 
@@ -89,6 +95,6 @@ npx wrangler secret put LTA_ACCOUNT_KEY --cwd proxy-worker
 - `proxy-worker/` holds the keys, asks LTA for arrivals and caches each stop for 15 seconds. It also asks Google for food places, which it never caches.
 - `web-app/` is the installable mobile web app. It refreshes every 20 seconds while open. The icon is drawn in `icon.svg`; after changing it, export both PNGs and raise the `?v=` number wherever they are used, so phones don't keep an old copy.
 - `static-data/` has the bus stops (`stops.json`), the stops each bus calls at in order (`routes.json`), the MRT and LRT stations with their exits (`stations.json`) and the food places (`food.json`), which `npm run build` cuts into 1 km squares so a phone loads only what it needs, and the parks, playgrounds and fitness corners (`play.json`).
-- `npm test` runs the proxy tests and the distance and route tests, which cover the closest stops, nearby parks and which buses go where.
+- `npm test` runs the proxy tests and the distance, route and ride tests, which cover the closest stops, nearby parks, which buses go where and following a ride.
 
 See [docs/learnings.md](docs/learnings.md) for what we learned building it and what is still to come.

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { busesFor, rides, ridesNearby, stopsNear } from '../web-app/routes.js';
+import { busesFor, rides, ridesNearby, servicesLike, stopsNear, wayOf } from '../web-app/routes.js';
 
 const load = async (file) => JSON.parse(await readFile(new URL(`../static-data/${file}`, import.meta.url), 'utf8'));
 const reach = (...codes) => new Map(codes.map((c) => [c, 0]));
@@ -65,4 +65,19 @@ test('the saved routes fit the saved stops, and bus 15 goes from stop 83139 to P
   const [, , exits] = (await load('stations.json')).find(([name]) => name === 'Pasir Ris');
   const ride = rides(routes, '83139', stopsNear(stops, { points: exits })).find((r) => r.service === '15');
   assert.ok(ride && ride.metres <= 500);
+});
+
+test('the direction of a live bus comes from where it ends', () => {
+  const ways = [['A', 'B', 'C', 'D'], ['D', 'C', 'B', 'A']];
+  assert.equal(wayOf(ways, 'B', 'D'), 0);
+  assert.equal(wayOf(ways, 'B', 'A'), 1);
+  assert.equal(wayOf(ways, 'B', 'C'), 0); // a short trip
+  assert.equal(wayOf(ways, 'B', 'NEW'), null);
+  assert.equal(wayOf([['T', 'P', 'T']], 'T', 'T'), 0);
+});
+
+test('typing a bus number lists the exact one first, with each direction', () => {
+  const routes = { 150: [['A']], 15: [['A'], ['B']], '15A': [['A']], 2: [['A']] };
+  assert.deepEqual(servicesLike(routes, '15').map((r) => `${r.service}/${r.way}`), ['15/0', '15/1', '15A/0', '150/0']);
+  assert.deepEqual(servicesLike(routes, '15a').map((r) => r.service), ['15A']);
 });

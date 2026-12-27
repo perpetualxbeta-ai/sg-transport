@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SG Transport</title>
-<meta name="description" content="Live bus arrival times for every bus stop in Singapore, which bus goes where, and food, parks, playgrounds and fitness corners near stops and stations.">
+<meta name="description" content="Live bus arrival times for every bus stop in Singapore, which bus goes where, your next stops during the ride, and food, parks, playgrounds and fitness corners near stops and stations.">
 <meta name="theme-color" content="#0b5d3b">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png?v=2">
@@ -28,6 +28,7 @@
   <p id="notice" role="status" hidden></p>
   <section id="home">
     <a id="near-link" class="action" href="#near" hidden>Stops near me</a>
+    <a id="ride-link" class="action" href="#ride" hidden>On a bus? See your next stops</a>
     <a id="go-from" class="back" hidden></a>
     <a id="near-back" class="back" href="#" hidden></a>
     <h2 id="list-title"></h2>
@@ -61,6 +62,23 @@
       <ol id="go-stops" class="places"></ol>
     </div>
     <a id="go-maps" class="jump" target="_blank" rel="noopener">Trips with a change, on Google Maps ›</a>
+  </section>
+  <section id="ride" hidden>
+    <a id="ride-back" class="back"></a>
+    <div class="ride-head"><span id="ride-plate" class="plate"></span><h1 id="ride-name"></h1></div>
+    <div class="ride-now">
+      <div role="status">
+        <p id="ride-when" hidden></p>
+        <p id="ride-next"></p>
+        <p id="ride-off" hidden></p>
+      </div>
+      <p id="ride-far" hidden></p>
+    </div>
+    <a id="ride-turn" class="action" hidden></a>
+    <p id="ride-hint"></p>
+    <button id="ride-earlier" type="button" hidden></button>
+    <ol id="ride-stops"></ol>
+    <p id="ride-note"></p>
   </section>
   <section id="food" hidden>
     <a class="back" href="#food">‹ Choose another place</a>
