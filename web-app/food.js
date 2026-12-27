@@ -3,8 +3,8 @@
 // nothing from Google is written to storage. Without one, or once the day's allowance is used,
 // it shows the places saved in static-data/food.json, each linking to its page on Google Maps.
 import { $, el } from './dom.js';
+import { NEAR_M, far, nearest } from './nearby.js';
 
-const NEAR_M = 500; // keep in step with RADIUS_M in scripts/fetch-food.py
 const PAGE = 30;
 const ERRORS = {
   google_rejected_key: 'Google rejected the key, so ratings are missing here. Check GOOGLE_MAPS_KEY as the README describes. ',
@@ -142,17 +142,6 @@ function savedRow(p) {
   const li = el('li');
   li.append(a);
   return li;
-}
-
-// ---------- shared ----------
-
-const far = (metres) => `${Math.max(10, Math.round(metres / 10) * 10)} m`;
-const nearest = (place, lat, lng) => Math.min(...place.points.map((at) => distance(at, [lat, lng])));
-
-export function distance([lat1, lng1], [lat2, lng2]) {
-  const rad = Math.PI / 180;
-  const x = (lng2 - lng1) * rad * Math.cos(((lat1 + lat2) / 2) * rad);
-  return Math.hypot(x, (lat2 - lat1) * rad) * 6_371_000;
 }
 
 // ---------- Google's answer ----------

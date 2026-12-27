@@ -1,6 +1,6 @@
 # SG Transport
 
-Type a bus stop code and see the next three buses for every service, or find food near a station or stop. Bus times come from LTA DataMall's live arrival estimates.
+Type a bus stop code and see the next three buses for every service, or find food, parks, playgrounds and fitness corners near a station or stop. Bus times come from LTA DataMall's live arrival estimates.
 
 ## Run it
 
@@ -30,6 +30,10 @@ With a Google Maps key, the tab shows up to 20 popular places with their ratings
 
 The app has no sign-in, so visitors share the 30 a day. After that, the tab shows the saved list until the limit resets at midnight Pacific time (3 or 4 pm in Singapore).
 
+## Find parks, playgrounds and fitness corners
+
+Open the **Parks & play** tab and search for a station or stop, or use the link on a stop's bus page. It lists what is within 500 m, nearest first, with buttons to show only one kind. Tap a place to see the spot on Google Maps. Try stop 78201. It is free and needs no key.
+
 ## Refresh the food list
 
 `static-data/food.json` holds about 28,700 places from [Overture Maps](https://overturemaps.org), which publishes monthly. To rebuild it from the newest release (about a minute, free, no key):
@@ -39,6 +43,16 @@ pip install pyarrow && python3 scripts/fetch-food.py
 ```
 
 Then update the release date in `web-app/terms.html`. The licences and credits are in `static-data/LICENSE-2.0.txt`, `static-data/food-NOTICE.txt` and the terms page; keep them with the data.
+
+## Refresh the parks and play list
+
+`static-data/play.json` holds about 4,300 places from NParks, Sport Singapore, HDB and OpenStreetMap. To rebuild it (under a minute, free, no key):
+
+```
+pip install pyarrow shapely && python3 scripts/fetch-play.py
+```
+
+Then update the dates in `web-app/terms.html`. The list includes OpenStreetMap data, so it is shared under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/); keep the credits with it.
 
 ## Refresh the station list
 
@@ -66,7 +80,7 @@ npx wrangler secret put LTA_ACCOUNT_KEY --cwd proxy-worker
 
 - `proxy-worker/` holds the keys, asks LTA for arrivals and caches each stop for 15 seconds. It also asks Google for food places, which it never caches.
 - `web-app/` is the installable mobile web app. It refreshes every 20 seconds while open. The icon is drawn in `icon.svg`; after changing it, export both PNGs and raise the `?v=` number wherever they are used, so phones don't keep an old copy.
-- `static-data/` has the bus stops (`stops.json`) the MRT and LRT stations with their exits (`stations.json`) and the food places (`food.json`), which `npm run build` cuts into 1 km squares so a phone loads only what it needs.
-- `npm test` runs the proxy tests.
+- `static-data/` has the bus stops (`stops.json`) the MRT and LRT stations with their exits (`stations.json`) and the food places (`food.json`), which `npm run build` cuts into 1 km squares so a phone loads only what it needs, and the parks, playgrounds and fitness corners (`play.json`).
+- `npm test` runs the proxy tests and the distance tests.
 
 See [docs/learnings.md](docs/learnings.md) for what we learned building it and what is still to come.

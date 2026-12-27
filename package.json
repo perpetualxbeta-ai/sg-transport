@@ -7,7 +7,7 @@
     "stations": "node scripts/fetch-stations.mjs",
     "build": "node scripts/build.mjs",
     "dev": "npm run build && wrangler dev --cwd proxy-worker",
-    "test": "node --test proxy-worker/test/*.test.js",
+    "test": "node --test proxy-worker/test/*.test.js test/*.test.js",
     "deploy": "npm run build && wrangler deploy --cwd proxy-worker"
   },
   "devDependencies": {

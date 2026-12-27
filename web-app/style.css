@@ -22,7 +22,7 @@ header { background: var(--green); color: #fff; padding: calc(1rem + env(safe-ar
 header nav, header form, main, footer { width: 100%; max-width: 34rem; margin-inline: auto; }
 header nav { display: flex; gap: .4rem; margin-bottom: 1rem; }
 header nav a {
-  flex: 1; min-height: 2.75rem; display: grid; place-items: center; border-radius: .6rem;
+  flex: 1 1 auto; padding: 0 .5rem; min-height: 2.75rem; display: grid; place-items: center; border-radius: .6rem;
   color: #fff; font-weight: 650; text-decoration: none; background: rgb(255 255 255 / .12);
 }
 header nav a[aria-current] { background: #fff; color: var(--green); }
@@ -35,8 +35,8 @@ input {
 main { flex: 1; padding: 1rem; }
 h2 { font-size: .95rem; color: var(--muted); font-weight: 600; margin-bottom: .5rem; }
 ul, ol { list-style: none; padding: 0; }
-#stops li + li, #services li + li, #places > li + li { border-top: 1px solid var(--line); }
-#stops, #services, #places { background: var(--card); border-radius: .8rem; overflow: hidden; }
+#stops li + li, #services li + li, .places > li + li { border-top: 1px solid var(--line); }
+#stops, #services, .places { background: var(--card); border-radius: .8rem; overflow: hidden; }
 #stops li { display: flex; }
 #stops .open {
   flex: 1; min-width: 0; display: flex; gap: .9rem; align-items: center; text-align: left;
@@ -54,7 +54,7 @@ ul, ol { list-style: none; padding: 0; }
   padding-right: 1rem; color: var(--seats); font-weight: 600; text-decoration: none;
 }
 .code { font-variant-numeric: tabular-nums; font-weight: 650; }
-.road, #stop-sub, #updated, #food-sub, #food-note, #food-credit, footer { color: var(--muted); font-size: .9rem; }
+.road, #stop-sub, #updated, #food-sub, #food-note, #food-credit, #play-sub, #play-note, #play-credit, footer { color: var(--muted); font-size: .9rem; }
 #notice { padding: .75rem 1rem; margin-bottom: 1rem; border-radius: .6rem; background: var(--card); border: 1px solid var(--line); }
 .stop-head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; margin-bottom: 1rem; }
 h1 { font-size: 1.45rem; line-height: 1.2; overflow-wrap: anywhere; }
@@ -78,11 +78,18 @@ h1 { font-size: 1.45rem; line-height: 1.2; overflow-wrap: anywhere; }
 .timetable { color: var(--muted); }
 #updated { margin-top: .75rem; }
 .jump { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--seats); font-weight: 600; text-decoration: none; }
-#food-note { margin-top: .75rem; }
-#food-sub { margin-bottom: 1rem; }
+.jumps { display: grid; justify-items: start; margin-top: .25rem; }
+#play-filter { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .75rem; }
+#play-filter button {
+  min-height: 2.75rem; padding: 0 .8rem; border: 1px solid var(--plate); border-radius: .6rem;
+  background: none; color: inherit; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer;
+}
+#play-filter button[aria-pressed="true"] { background: var(--plate); color: #fff; }
+#food-note, #play-note { margin-top: .75rem; }
+#food-sub, #play-sub { margin-bottom: 1rem; }
 #food-hint { margin-bottom: .75rem; }
-#food-credit { margin-top: .5rem; }
-#food-credit a { color: inherit; }
+#food-credit, #play-credit { margin-top: .5rem; }
+#food-credit a, #play-credit a { color: inherit; }
 #food-more {
   width: 100%; min-height: 2.75rem; margin-top: .75rem; border: 1px solid var(--plate); border-radius: .6rem;
   background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer;
@@ -99,11 +106,11 @@ h1 { font-size: 1.45rem; line-height: 1.2; overflow-wrap: anywhere; }
 #sort button { min-height: 2.75rem; padding: 0 .8rem; border: 0; background: none; color: inherit; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
 #sort button[aria-pressed="true"] { background: var(--plate); color: #fff; }
 #sort button:focus-visible { outline-offset: -3px; }
-#places > li { display: grid; grid-template-columns: 1fr auto; gap: .1rem 1rem; padding: .85rem 1rem; }
+.places > li { display: grid; grid-template-columns: 1fr auto; gap: .1rem 1rem; padding: .85rem 1rem; }
 #places h2 { font-size: 1.05rem; line-height: 1.3; color: inherit; margin: 0; overflow-wrap: anywhere; }
 #places h2 a { color: inherit; text-decoration: none; }
 #places .score { font-weight: 700; white-space: nowrap; text-align: right; }
-#places .facts, #places .count { font-size: .9rem; color: var(--muted); }
+.places .facts, #places .count { font-size: .9rem; color: var(--muted); }
 #places .count { text-align: right; }
 #places details { grid-column: 1 / -1; }
 #places summary { min-height: 2.75rem; display: flex; align-items: center; color: var(--seats); font-weight: 600; font-size: .9rem; cursor: pointer; }

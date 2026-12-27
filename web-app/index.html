@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SG Transport</title>
-<meta name="description" content="Live bus arrival times for every bus stop in Singapore, and food near stops and stations.">
+<meta name="description" content="Live bus arrival times for every bus stop in Singapore, and food, parks, playgrounds and fitness corners near stops and stations.">
 <meta name="theme-color" content="#0b5d3b">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png?v=2">
@@ -17,6 +17,7 @@
   <nav aria-label="Main">
     <a id="tab-bus" href="#">Buses</a>
     <a id="tab-food" href="#food">Food</a>
+    <a id="tab-play" href="#play">Parks &amp; play</a>
   </nav>
   <form id="search" role="search">
     <label id="q-label" for="q">Find your bus stop</label>
@@ -37,7 +38,10 @@
     </div>
     <ol id="services"></ol>
     <p id="updated"></p>
-    <a id="food-here" class="jump">Food near this stop ›</a>
+    <nav class="jumps" aria-label="Near this stop">
+      <a id="food-here" class="jump">Food near this stop ›</a>
+      <a id="play-here" class="jump">Parks, playgrounds and fitness corners ›</a>
+    </nav>
   </section>
   <section id="food" hidden>
     <a class="back" href="#food">‹ Choose another place</a>
@@ -52,12 +56,28 @@
         </div>
       </div>
       <p id="food-hint" hidden></p>
-      <ol id="places"></ol>
+      <ol id="places" class="places"></ol>
       <button id="food-more" type="button" hidden></button>
     </div>
     <p id="food-note" role="status"></p>
     <p id="food-credit" hidden>Food list from <a href="https://overturemaps.org" rel="noopener">Overture Maps</a>. <a href="/terms.html#sources">Sources</a></p>
     <a id="food-maps" class="jump" target="_blank" rel="noopener">See more on Google Maps ›</a>
+  </section>
+  <section id="play" hidden>
+    <a class="back" href="#play">‹ Choose another place</a>
+    <h1 id="play-name"></h1>
+    <p id="play-sub"></p>
+    <div id="play-results" hidden>
+      <div id="play-filter" role="group" aria-label="Show">
+        <button type="button" data-kind="all" aria-pressed="true">All</button>
+        <button type="button" data-kind="park" aria-pressed="false">Parks</button>
+        <button type="button" data-kind="play" aria-pressed="false">Playgrounds</button>
+        <button type="button" data-kind="fitness" aria-pressed="false">Fitness</button>
+      </div>
+      <ol id="play-places" class="places"></ol>
+    </div>
+    <p id="play-note" role="status"></p>
+    <p id="play-credit">Data from NParks, Sport Singapore, HDB and <a href="https://www.openstreetmap.org/copyright" rel="noopener">© OpenStreetMap contributors</a>. <a href="/terms.html#play-sources">Sources</a></p>
   </section>
 </main>
 <footer>
