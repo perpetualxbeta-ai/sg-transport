@@ -1,6 +1,6 @@
 // Keeps the app shell and stop list available offline. Arrival times are never cached here.
 const CACHE = 'sg-bus-v1';
-const SHELL = ['/', '/style.css', '/app.js', '/dom.js', '/food.js', '/play.js', '/nearby.js', '/go.js', '/routes.js', '/times.js', '/manifest.webmanifest', '/icon-192.png?v=2'];
+const SHELL = ['/', '/style.css', '/app.js', '/dom.js', '/food.js', '/play.js', '/nearby.js', '/go.js', '/routes.js', '/ride.js', '/track.js', '/times.js', '/manifest.webmanifest', '/icon-192.png?v=2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

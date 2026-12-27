@@ -3,6 +3,8 @@ import { closestStops, far } from './nearby.js';
 import { showFood, hideFood } from './food.js';
 import { showPlay, hidePlay } from './play.js';
 import { showGo, hideGo, renderGo } from './go.js';
+import { showRide, hideRide } from './ride.js';
+import { loadRoutes, servicesLike, wayOf } from './routes.js';
 import { busTimes, clock, stillDue } from './times.js';
 
 const REFRESH_MS = 20_000;
@@ -30,6 +32,11 @@ let stations = [];     // { id, name, points } per MRT or LRT station
 let tab = 'bus';       // or a key of PLACES
 let picker = null;     // on pages that search for a station or stop: { path, label, prompt, savedTitle }
 let goFrom = null;     // the stop code "Which bus goes there" starts from
+let ride = null;       // on the next stops pages: { service, way, off }, all but the first page having a service
+let rideBack = null;   // where the next stops page was opened from
+let routes = null;     // as loadRoutes() gives them, once needed
+let routesFailed = false;
+let lastHash = '';
 let current = null;    // stop code on screen
 let board = null;      // last good answer for that stop, plus clock offset
 let timer = null;
@@ -86,12 +93,34 @@ function renderPicker() {
   );
 }
 
+// The buses that match a number, one row per direction.
+function renderRides() {
+  const text = $('q').value.trim();
+  const list = text && routes ? servicesLike(routes, text).slice(0, MAX_RESULTS) : [];
+  $('list-title').textContent = routesFailed ? "Can't load the bus routes. Check your connection."
+    : !text ? 'Type the number on the front of your bus.'
+    : !routes ? 'Loading the bus routes'
+    : list.length ? 'Pick your bus and where it is heading' : 'No bus has that number.';
+  $('stops').replaceChildren(...list.map(({ service, way, codes }) => {
+    const [first, last] = [describe(codes[0]).name, describe(codes.at(-1)).name];
+    const loop = codes[0] === codes.at(-1);
+    return stopRow({
+      code: service,
+      name: loop ? `Loop from ${last}` : `To ${last}`,
+      road: `${loop ? `By way of ${describe(codes[codes.length >> 1]).name}` : `From ${first}`}, ${codes.length} stops`,
+    }, `ride/${service}/${way}`);
+  }));
+}
+
 function renderHome() {
   const text = $('q').value.trim();
-  const nearList = near && !text && !picker;
-  $('near-link').hidden = !!picker || near || !!text;
+  const nearList = near && !text && !picker && !ride;
+  $('near-link').hidden = !!(picker || ride || near || text);
+  $('ride-link').hidden = $('near-link').hidden;
   $('go-from').hidden = !goFrom;
   for (const id of ['near-back', 'near-note', 'locate']) $(id).hidden = !nearList;
+  if (ride) $('near-back').hidden = false;
+  if (ride) return renderRides();
   if (picker) return renderPicker();
   if (nearList) return renderNear();
   const isCode = /^\d{5}$/.test(text);
@@ -213,7 +242,15 @@ function renderBoard() {
     if (!buses.length) continue;
     const li = el('li');
     const info = el('div');
-    if (stops.has(s.destination)) info.append(el('p', 'dest', `To ${stops.get(s.destination).name}`));
+    const dest = el('p', 'dest');
+    dest.append(el('span', null, stops.has(s.destination) ? `To ${stops.get(s.destination).name}` : ''));
+    if (stops.size) {
+      const follow = el('a', 'follow', 'Next stops ›');
+      follow.href = `#ride/${s.service}/${current}-${s.destination}`;
+      follow.setAttribute('aria-label', `Next stops on bus ${s.service}`);
+      dest.append(follow);
+    }
+    info.append(dest);
     info.append(busTimes(buses, now));
     li.append(el('span', 'plate', s.service), info);
     rows.push(li);
@@ -258,6 +295,9 @@ async function refresh() {
 // #83139 is a stop's arrivals, #food the food search, #food/83139 or #food/bugis-mrt a food list.
 // #play works the same way. #go/83139 asks where to go from that stop, and #go/83139/bugis-mrt lists the buses.
 // #near is the stops closest to the phone.
+// #ride asks which bus you are on, #ride/15/0 follows bus 15 in its first direction, and #ride/15/0/37 also
+// has the stop to get off at, counted from 0. #ride/15/83139-10499 works out the direction of the 15 that calls
+// at the first stop and ends at the second.
 function placeFor(id) {
   const station = stations.find((s) => s.id === id);
   if (station) {
@@ -272,13 +312,36 @@ function placeFor(id) {
   };
 }
 
+// What a #ride address means. Starts loading the routes if they aren't there yet, then comes back.
+function readRide(service, way, off) {
+  if (!routes && !routesFailed) {
+    loadRoutes().then((all) => { routes = all; }, () => { routesFailed = true; }).then(() => { if (ride) route(); });
+  }
+  const ways = service && routes && Object.hasOwn(routes, service) ? routes[service] : null;
+  if (!ways || !stops.size || !way) return { service };
+  if (way.includes('-')) {
+    way = wayOf(ways, ...way.split('-')) ?? '';
+    history.replaceState(null, '', `#ride/${service}/${way}`);
+  }
+  return ways[way] ? { service, way: Number(way), off: off ? Number(off) : null, ways: ways.map((codes) => codes.map(describe)) } : { service };
+}
+
 function route() {
-  const [first, second, third] = location.hash.slice(1).split('/');
+  const previous = lastHash;
+  lastHash = location.hash;
+  if (!previous.startsWith('#ride')) {
+    const [a, b] = previous.slice(1).split('/');
+    routesFailed = false; // so that opening it again retries
+    rideBack = /^\d{5}$/.test(a) ? { href: previous, label: `‹ ${describe(a).name}` }
+      : a === 'go' && b ? { href: previous, label: '‹ Which bus goes there' } : null;
+  }
+  const [first, second, third, fourth] = location.hash.slice(1).split('/');
   goFrom = first === 'go' && /^\d{5}$/.test(second) ? second : null;
   const id = goFrom ? third : second;
   tab = Object.hasOwn(PLACES, first) ? first : 'bus';
   current = /^\d{5}$/.test(first) ? first : null;
-  near = first === 'near' || (near && !!(current ?? goFrom)); // a stop opened from the list leads back to it
+  ride = first === 'ride' ? readRide(second, third, fourth) : null;
+  near = first === 'near' || (near && !!(current ?? goFrom ?? ride)); // a stop opened from the list leads back to it
   const from = goFrom && describe(goFrom);
   picker = from ? {
     path: `go/${goFrom}`, label: 'Where are you going?', savedTitle: 'Your saved stops',
@@ -287,6 +350,8 @@ function route() {
     path: tab, label: PLACES[tab].label, savedTitle: `${PLACES[tab].near} near your saved stops`,
     prompt: `Type an MRT station or a bus stop to see ${PLACES[tab].see} nearby.`,
   } : null;
+  if (previous.startsWith('#ride') && !ride) $('q').value = '';
+  const riding = ride?.way != null;
   // "Which bus goes there" also needs to know where the starting stop is.
   const place = picker && id && (!from || from.lat) ? placeFor(id) : null;
   board = null;
@@ -296,9 +361,9 @@ function route() {
     if (key === tab) $(`tab-${key}`).setAttribute('aria-current', 'page');
     else $(`tab-${key}`).removeAttribute('aria-current');
   }
-  $('q-label').textContent = picker?.label ?? 'Find your bus stop';
-  $('q').placeholder = picker ? 'MRT station, stop code or name' : 'Stop code or name';
-  $('home').hidden = !!(current || place);
+  $('q-label').textContent = ride ? 'Which bus are you on?' : picker?.label ?? 'Find your bus stop';
+  $('q').placeholder = ride ? 'Bus number' : picker ? 'MRT station, stop code or name' : 'Stop code or name';
+  $('home').hidden = !!(current || place || riding);
   $('board').hidden = !current;
   for (const [key, { hide }] of Object.entries(PLACES)) {
     const open = place && key === tab;
@@ -307,11 +372,13 @@ function route() {
   }
   $('go').hidden = !(from && place);
   if ($('go').hidden) hideGo();
+  $('ride').hidden = !riding;
+  if (!riding) hideRide();
   if (from) {
     $('go-from').textContent = `‹ ${from.name}`;
     $('go-from').href = `#${goFrom}`;
   }
-  if (current || place) {
+  if (current || place || riding) {
     $('q').value = '';
     $('q').blur();
   }
@@ -320,6 +387,9 @@ function route() {
     $('updated').textContent = 'Loading arrivals';
     renderHead();
     refresh();
+  } else if (riding) {
+    document.title = `Next stops on bus ${ride.service} | SG Transport`;
+    showRide({ ...ride, back: rideBack ?? { href: '#ride', label: '‹ Choose another bus' } });
   } else if (from && place) {
     document.title = `Buses to ${place.name} | SG Transport`;
     showGo(from, place, stops);
@@ -328,17 +398,18 @@ function route() {
     document.title = `${PLACES[tab].near} near ${place.name} | SG Transport`;
     PLACES[tab].show(place);
   } else {
-    document.title = from ? 'Which bus goes there | SG Transport' : PLACES[tab] ? `${PLACES[tab].title} | SG Transport` : near ? 'Stops near me | SG Transport' : 'SG Transport';
+    document.title = ride ? 'Next stops | SG Transport' : from ? 'Which bus goes there | SG Transport' : PLACES[tab] ? `${PLACES[tab].title} | SG Transport` : near ? 'Stops near me | SG Transport' : 'SG Transport';
     $('near-back').textContent = homeLabel();
+    if (ride?.service && !$('q').value) $('q').value = ride.service;
     renderHome();
-    if (near && !(here && Date.now() - here.time < FRESH_MS)) locate();
+    if (near && !ride && !(here && Date.now() - here.time < FRESH_MS)) locate();
   }
 }
 
 $('q').addEventListener('input', () => {
   if (current || $('home').hidden) {
     // Typing leaves the page on screen; keep what was typed.
-    history.pushState(null, '', picker ? `#${picker.path}` : location.pathname);
+    history.pushState(null, '', ride ? '#ride' : picker ? `#${picker.path}` : location.pathname);
     const text = $('q').value;
     route();
     $('q').value = text;
@@ -349,6 +420,7 @@ $('search').addEventListener('submit', (e) => {
   e.preventDefault();
   const text = $('q').value.trim();
   const [first] = search(text);
+  if (ride) return $('q').blur(); // a bus has more than one direction, so leave the choice to them
   if (picker) {
     const id = text && (matches(stations, text)[0]?.id ?? search(text).find((s) => s.code !== goFrom)?.code);
     if (id) location.hash = `${picker.path}/${id}`;
@@ -381,6 +453,7 @@ Promise.all([list('stops.json'), list('stations.json')]).then(([stopList, statio
   }));
   stopsLoaded = true;
   if (current) { renderHead(); renderBoard(); }
+  else if (ride) route();
   else if (picker && !$('home').hidden && location.hash.includes('/')) route();
   else if (!$('home').hidden) renderHome();
 });
