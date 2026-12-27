@@ -11,8 +11,9 @@ Notes from building SG Transport (first called SG Bus Arrival), as of 27 Decembe
 | Saved stops update (stars in lists, link back to the saved list) | Built and tested in a phone-sized browser with simulated times. Not separately confirmed on a real phone. |
 | Food tab, saved list | Working on a phone, confirmed by the owner. |
 | Food tab, Google ratings | Built and tested with simulated Google answers. Not yet run with a real Google key. |
-| Parks & play tab | Built and tested in a phone-sized browser. Not yet confirmed on a phone. |
-| New name, icon and web address | In the code. Not yet confirmed on a phone, and the old worker may still be online. |
+| Parks & play tab | Built and tested in a phone-sized browser. Not yet confirmed on a phone, nor that the fitness corner it lists by stop 78201 (Blk 226 Pasir Ris Street 21) is the one the owner had in mind. |
+| New web address | Showing bus times on a phone, confirmed by the owner. The old worker may still be online. |
+| New name and icon | In the code. Not separately confirmed on a phone. |
 | Delay alerts | Not built. |
 | Stops near me | Built and tested in a phone-sized browser with simulated locations. Not yet confirmed on a phone. |
 | Directions inside the app | Not built. Each stop links to walking directions on Google Maps. |
@@ -68,6 +69,7 @@ The owner asked for a free option. These are from the providers' own pages, look
 - **The phone does the search.** All the stops are already on it, so finding the closest ones needs no server and no key, and the location never leaves the app.
 - **Phones can be vague about where they are.** With precise location off, a position can be kilometres out. The app says so when the phone reports an accuracy worse than 100 m.
 - **Straight-line distance can mislead.** The nearest stop may be across an expressway or serve the opposite direction, so check the road name and where each bus is heading.
+- **Ask for a fresh position each time.** Letting the browser reuse a recent one made "Update my location" appear to do nothing in testing.
 - **Location needs https.** It works on `localhost` and the online app, but not at a plain `http://` address on a phone.
 
 ## Keys and privacy
