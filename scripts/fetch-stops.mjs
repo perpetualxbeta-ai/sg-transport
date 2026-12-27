@@ -31,7 +31,8 @@ async function all(name) {
   return rows;
 }
 
-const stops = (await all('BusStops')).map((s) => [s.BusStopCode, s.Description, s.RoadName, s.Latitude, s.Longitude]);
+const round = (degrees) => Number(degrees.toFixed(5)); // about 1 m
+const stops = (await all('BusStops')).map((s) => [s.BusStopCode, s.Description, s.RoadName, round(s.Latitude), round(s.Longitude)]);
 
 // service -> [direction 1, direction 2], each the stop codes in order. Loop services have one direction.
 console.log('Stops done. The routes take longer, about 50 more requests.');

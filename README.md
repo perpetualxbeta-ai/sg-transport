@@ -68,10 +68,10 @@ Then update the dates in `web-app/terms.html`. The list includes OpenStreetMap d
 
 ## Refresh the stops and routes
 
-`static-data/stops.json` and `static-data/routes.json` start as copies of the public lists at https://data.busrouter.sg, taken on 27 December 2026. LTA changes stops and routes, so now and then replace both with LTA's own. It takes about 60 requests. The prompt hides the key as you paste it (zsh, the Mac default):
+`static-data/stops.json` and `static-data/routes.json` come from LTA DataMall, downloaded on 27 December 2026. LTA changes stops and routes, so rebuild both now and then. This takes about 60 requests and uses the key already saved in `proxy-worker/.dev.vars`, so there is nothing to paste:
 
 ```
-read -s "LTA_ACCOUNT_KEY?LTA key: " && export LTA_ACCOUNT_KEY && npm run stops
+LTA_ACCOUNT_KEY="$(grep '^LTA_ACCOUNT_KEY=' proxy-worker/.dev.vars | cut -d= -f2-)" npm run stops
 ```
 
 ## Put it online

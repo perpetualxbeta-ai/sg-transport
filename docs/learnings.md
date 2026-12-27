@@ -29,7 +29,8 @@ Notes from building SG Transport (first called SG Bus Arrival), as of 27 Decembe
 - **Missing buses come back as blanks.** LTA always sends three bus slots per service and leaves unused ones empty, so the proxy drops any without a valid time.
 - **A loop service can call at the same stop twice.** The proxy splits rows by service, destination and visit number so the two directions don't mix.
 - **The stop list comes in pages of 500.** `npm run stops` keeps asking until a page comes back short.
-- **The current stops and routes came from BusRouter SG**, not directly from LTA: 5,210 stops and 605 services, copied on 27 December 2026. No licence is stated for that copy, and it will go out of date, so replace it with LTA's own using `npm run stops`. That script's routes part has only been run against simulated LTA replies.
+- **The stops and routes come straight from LTA:** 5,212 stops and 604 services, downloaded on 27 December 2026 with `npm run stops`. The first version used a public copy from BusRouter SG, which states no clear licence. LTA's list had two stops the copy lacked, ten newer stop names, and small differences on six services, and no longer had service 382.
+- **Reuse the saved key instead of pasting it again.** The first refresh got a 401 with a pasted key. Reading the key from `proxy-worker/.dev.vars` inside the command worked, so the README does that.
 
 ## Food and Google Maps
 
@@ -40,7 +41,7 @@ Notes from building SG Transport (first called SG Bus Arrival), as of 27 Decembe
 - **A plain rating sort is misleading.** One five-star vote would beat 4.6 from a thousand people, so "Top rated" pulls places with few votes towards 4.0.
 - **Google Maps links need a place name, not coordinates.** Searching for "food near 1.3737,103.94845" showed places 14 km away on a phone. The link now names the place in full ("Pasir Ris Bus Interchange", not LTA's "Pasir Ris Int") and centres the map on it. Google can still put sponsored places from elsewhere at the top.
 - **A Google Maps search link can't be controlled.** In the phone app, "food near Pasir Ris Bus Interchange" listed a petrol station and a condo, with distances from the phone. Google decides the order and the filter, so the app now has its own list, and links only to one place at a time.
-- **The free list comes from Overture Maps**, an open dataset built from Meta, Foursquare and Microsoft data. It can be stored, unlike Google's. It has no ratings, and some places in it have closed. 357 of the 5,210 stops have no listed food within 500 m.
+- **The free list comes from Overture Maps**, an open dataset built from Meta, Foursquare and Microsoft data. It can be stored, unlike Google's. It has no ratings, and some places in it have closed. 357 of the 5,212 stops have no listed food within 500 m.
 - **Even one place at a time, a Google link can miss.** Of four links tried by hand, two led to the right place. The other two showed similar places instead, because that place had closed or wasn't listed under that name.
 - **A saved list ages.** Overture publishes monthly, so rebuild it now and then with `scripts/fetch-food.py`.
 - **Overture needs cleaning.** The script drops low-confidence entries, bars, and shops filed under food by mistake, and merges the same place listed twice.
@@ -60,7 +61,7 @@ The owner asked for a free option. These are from the providers' own pages, look
 ## Parks, playgrounds and fitness corners
 
 - **No single list covers them.** NParks lists what is in its own parks. Sport Singapore's 2024 census lists fitness corners at HDB blocks. Neither has HDB playgrounds, so those come from OpenStreetMap.
-- **Playgrounds are the weakest part.** OpenStreetMap relies on volunteers, and many HDB playgrounds aren't drawn. 1,452 of the 5,210 stops show no playground within 500 m, and some of those will have one.
+- **Playgrounds are the weakest part.** OpenStreetMap relies on volunteers, and many HDB playgrounds aren't drawn. 1,452 of the 5,212 stops show no playground within 500 m, and some of those will have one.
 - **The census mixes public and private.** It includes condos, schools and clubs. The script keeps a venue if its postal code is an HDB block, or if its name is clearly a public park or playground.
 - **The census rounds positions to about 100 m.** The script uses HDB's building outlines instead, so a fitness corner is placed at its block, not at the exact spot.
 - **Measure a park to its edge.** Its middle can be hundreds of metres from the gate. The nearest edge may still not be an entrance.
