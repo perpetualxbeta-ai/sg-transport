@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "stops": "node scripts/fetch-stops.mjs",
+    "stations": "node scripts/fetch-stations.mjs",
     "build": "node scripts/build.mjs",
     "dev": "npm run build && wrangler dev --cwd proxy-worker",
     "test": "node --test proxy-worker/test/*.test.js",

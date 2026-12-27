@@ -3,19 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SG Bus Arrival</title>
-<meta name="description" content="Live bus arrival times for every bus stop in Singapore.">
+<title>SG Transport</title>
+<meta name="description" content="Live bus arrival times for every bus stop in Singapore, and food near stops and stations.">
 <meta name="theme-color" content="#0b5d3b">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon-192.png">
-<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" href="/icon-192.png?v=2">
+<link rel="apple-touch-icon" href="/icon-192.png?v=2">
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/app.js"></script>
 </head>
 <body>
 <header>
+  <nav aria-label="Main">
+    <a id="tab-bus" href="#">Buses</a>
+    <a id="tab-food" href="#food">Food</a>
+  </nav>
   <form id="search" role="search">
-    <label for="q">Find your bus stop</label>
+    <label id="q-label" for="q">Find your bus stop</label>
     <input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Stop code or name">
   </form>
 </header>
@@ -26,17 +30,40 @@
     <ul id="stops"></ul>
   </section>
   <section id="board" hidden>
-    <a id="back" href="#">‹ Home</a>
+    <a id="back" class="back" href="#">‹ Home</a>
     <div class="stop-head">
       <div><h1 id="stop-name"></h1><p id="stop-sub"></p></div>
       <button id="save" type="button" aria-pressed="false">☆ Save stop</button>
     </div>
     <ol id="services"></ol>
     <p id="updated"></p>
+    <a id="food-here" class="jump">Food near this stop ›</a>
+  </section>
+  <section id="food" hidden>
+    <a class="back" href="#food">‹ Choose another place</a>
+    <h1 id="food-name"></h1>
+    <p id="food-sub"></p>
+    <div id="food-results" hidden>
+      <div id="food-bar" class="food-bar">
+        <p class="google" translate="no">Google Maps</p>
+        <div id="sort" role="group" aria-label="Sort by">
+          <button type="button" data-sort="rated" aria-pressed="true">Top rated</button>
+          <button type="button" data-sort="near" aria-pressed="false">Nearest</button>
+        </div>
+      </div>
+      <p id="food-hint" hidden></p>
+      <ol id="places"></ol>
+      <button id="food-more" type="button" hidden></button>
+    </div>
+    <p id="food-note" role="status"></p>
+    <p id="food-credit" hidden>Food list from <a href="https://overturemaps.org" rel="noopener">Overture Maps</a>. <a href="/terms.html#sources">Sources</a></p>
+    <a id="food-maps" class="jump" target="_blank" rel="noopener">See more on Google Maps ›</a>
   </section>
 </main>
 <footer>
   Bus data from <a href="https://datamall.lta.gov.sg" rel="noopener">LTA DataMall</a>, Land Transport Authority of Singapore. Arrival times are estimates.
+  Contains information from <a href="https://data.gov.sg/datasets/d_b39d3a0871985372d7e1637193335da5/view" rel="noopener">LTA MRT Station Exit</a>, accessed from data.gov.sg under the <a href="https://data.gov.sg/open-data-licence" rel="noopener">Open Data Licence</a>.
+  <a href="/terms.html">Terms and privacy</a>
 </footer>
 </body>
 </html>
