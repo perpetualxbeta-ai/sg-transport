@@ -1,6 +1,6 @@
 # SG Transport
 
-See the next three buses for every service at any bus stop, find the stops closest to you, or find food, parks, playgrounds and fitness corners near a station or stop. Bus times come from LTA DataMall's live arrival estimates.
+See the next three buses for every service at any bus stop, find the stops closest to you, see which bus goes where you're heading, or find food, parks, playgrounds and fitness corners near a station or stop. Bus times come from LTA DataMall's live arrival estimates.
 
 ## Run it
 
@@ -13,6 +13,10 @@ You need Node 22 or newer and an LTA DataMall **API Account Key** (free, request
 ## Find stops near you
 
 Tap **Stops near me** on the Buses tab and allow location. It lists the 10 closest stops with their distances, nearest first. Each stop's page has a link to walking directions on Google Maps. Your location is used on the phone only; it isn't saved or sent to the app's server. Phones share location only with https addresses, so on a phone this needs the online app.
+
+## See which bus goes there
+
+Open your stop, tap **Which bus goes there?**, then pick an MRT or LRT station or another stop. It lists the direct buses with their live times, where to get off, how many stops it takes and the walk at the end (up to 500 m). Stops within 500 m that have other direct buses, or a much shorter ride, are listed below. Trips that change bus or use the MRT aren't covered; a link opens those on Google Maps. Try stop 78201 to Pasir Ris.
 
 ## Save stops
 
@@ -62,12 +66,12 @@ Then update the dates in `web-app/terms.html`. The list includes OpenStreetMap d
 
 `static-data/stations.json` comes from LTA's [MRT Station Exit dataset](https://data.gov.sg/datasets/d_b39d3a0871985372d7e1637193335da5/view), which is updated every six months. Run `npm run stations` to rebuild it; no key is needed. New stations often arrive under a line code, and the script names any it doesn't recognise.
 
-## Refresh the stop list
+## Refresh the stops and routes
 
-`static-data/stops.json` starts as a copy of the public list at https://data.busrouter.sg, taken on 27 December 2026. LTA adds and moves stops, so now and then replace it with LTA's own. The prompt hides the key as you paste it (zsh, the Mac default):
+`static-data/stops.json` and `static-data/routes.json` come from LTA DataMall, downloaded on 27 December 2026. LTA changes stops and routes, so rebuild both now and then. This takes about 60 requests and uses the key already saved in `proxy-worker/.dev.vars`, so there is nothing to paste:
 
 ```
-read -s "LTA_ACCOUNT_KEY?LTA key: " && export LTA_ACCOUNT_KEY && npm run stops
+LTA_ACCOUNT_KEY="$(grep '^LTA_ACCOUNT_KEY=' proxy-worker/.dev.vars | cut -d= -f2-)" npm run stops
 ```
 
 ## Put it online
@@ -84,7 +88,7 @@ npx wrangler secret put LTA_ACCOUNT_KEY --cwd proxy-worker
 
 - `proxy-worker/` holds the keys, asks LTA for arrivals and caches each stop for 15 seconds. It also asks Google for food places, which it never caches.
 - `web-app/` is the installable mobile web app. It refreshes every 20 seconds while open. The icon is drawn in `icon.svg`; after changing it, export both PNGs and raise the `?v=` number wherever they are used, so phones don't keep an old copy.
-- `static-data/` has the bus stops (`stops.json`), the MRT and LRT stations with their exits (`stations.json`) and the food places (`food.json`), which `npm run build` cuts into 1 km squares so a phone loads only what it needs, and the parks, playgrounds and fitness corners (`play.json`).
-- `npm test` runs the proxy tests and the distance tests, which cover the closest stops and nearby parks.
+- `static-data/` has the bus stops (`stops.json`), the stops each bus calls at in order (`routes.json`), the MRT and LRT stations with their exits (`stations.json`) and the food places (`food.json`), which `npm run build` cuts into 1 km squares so a phone loads only what it needs, and the parks, playgrounds and fitness corners (`play.json`).
+- `npm test` runs the proxy tests and the distance and route tests, which cover the closest stops, nearby parks and which buses go where.
 
 See [docs/learnings.md](docs/learnings.md) for what we learned building it and what is still to come.
