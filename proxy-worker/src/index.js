@@ -1,5 +1,8 @@
 // GET /api/arrivals?stop=83139 -> live arrivals for one stop, cached for 15 seconds.
+// GET /api/food -> food places nearby, see food.js.
 // Everything else is served from the static assets.
+import { food } from './food.js';
+
 const LTA_URL = 'https://datamall2.mytransport.sg/ltaodataservice/v3/BusArrival';
 const TTL_MS = 15_000;
 const MAX_ENTRIES = 1000;
@@ -10,8 +13,9 @@ const cache = new Map();
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname !== '/api/arrivals') return error(404, 'not_found');
+    if (!['/api/arrivals', '/api/food'].includes(url.pathname)) return error(404, 'not_found');
     if (request.method !== 'GET') return error(405, 'method_not_allowed');
+    if (url.pathname === '/api/food') return food(request, env, url);
 
     const stop = url.searchParams.get('stop') ?? '';
     if (!/^\d{5}$/.test(stop)) return error(400, 'bad_stop_code');

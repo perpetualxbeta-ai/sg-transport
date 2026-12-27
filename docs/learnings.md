@@ -9,6 +9,7 @@ Notes from building the first version, as of 27 December 2026.
 | Live arrivals by stop | Working. Real times seen on a Mac for stop 83139 (services 15, 150 and 155). |
 | Online on Cloudflare Workers | Working, confirmed by the owner. |
 | Saved stops update (stars in lists, link back to the saved list) | Built and tested in a phone-sized browser with simulated times. Not yet confirmed online or on a real phone. |
+| Food tab | Built and tested with simulated Google answers. Not yet run with a real Google key. |
 | Delay alerts | Not built. |
 | Finding your way by location | Not built. |
 | Next stops during the ride | Not built. |
@@ -22,6 +23,15 @@ Notes from building the first version, as of 27 December 2026.
 - **A loop service can call at the same stop twice.** The proxy splits rows by service, destination and visit number so the two directions don't mix.
 - **The stop list comes in pages of 500.** `npm run stops` keeps asking until a page comes back short.
 - **The current stop list came from BusRouter SG**, not directly from LTA. It has 5,210 stops, copied on 27 December 2026. It will go out of date until it is refreshed with `npm run stops`.
+
+## Food and Google Maps
+
+- **Stations and stops can be saved ahead; ratings and reviews can't.** Google's [Places policies](https://developers.google.com/maps/documentation/places/web-service/policies) ban pre-fetching or storing them, with place IDs as the main exception. So the app asks Google each time someone opens a place, and keeps nothing.
+- **Reviews set the price.** Asking for reviews moves the whole request into Google's top tier, so rating, price level and opening status come with it at no extra cost. One request covers all 20 places.
+- **A daily quota is the real spending cap.** Google's budget alerts don't stop charges. The app is public, so the quota matters.
+- **Google limits how its content is shown.** The list needs the "Google Maps" credit, reviewer names and links, a note on how reviews are chosen, and public terms and privacy pages (`web-app/terms.html`). It must not be shown on a map from another provider.
+- **A plain rating sort is misleading.** One five-star vote would beat 4.6 from a thousand people, so "Top rated" pulls places with few votes towards 4.0.
+- **LTA's station data is untidy.** New stations are filed under codes such as CC30, and Marina South is listed though it isn't open. `scripts/fetch-stations.mjs` handles both.
 
 ## Keys and privacy
 
@@ -51,7 +61,7 @@ Notes from building the first version, as of 27 December 2026.
 
 ## What the tests cover
 
-`npm test` runs six proxy tests against simulated LTA replies: stop code checks, key handling, caching, errors, and tidying up the bus data. There are no automated tests for the web app itself; it was checked by hand in a browser.
+`npm test` runs the proxy tests against simulated LTA and Google replies: input checks, key handling, caching, errors, and tidying up the data. There are no automated tests for the web app itself; it was checked by hand in a browser.
 
 ## What the next features need
 
