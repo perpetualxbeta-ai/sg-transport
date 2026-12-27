@@ -31,6 +31,7 @@ Notes from building the first version, as of 27 December 2026.
 - **A daily quota is the real spending cap.** Google's budget alerts don't stop charges. The app is public, so the quota matters.
 - **Google limits how its content is shown.** The list needs the "Google Maps" credit, reviewer names and links, a note on how reviews are chosen, and public terms and privacy pages (`web-app/terms.html`). It must not be shown on a map from another provider.
 - **A plain rating sort is misleading.** One five-star vote would beat 4.6 from a thousand people, so "Top rated" pulls places with few votes towards 4.0.
+- **Google Maps links need a place name, not coordinates.** Searching for "food near 1.3737,103.94845" showed places 14 km away on a phone. The link now names the place in full ("Pasir Ris Bus Interchange", not LTA's "Pasir Ris Int") and centres the map on it. Google can still put sponsored places from elsewhere at the top.
 - **LTA's station data is untidy.** New stations are filed under codes such as CC30, and Marina South is listed though it isn't open. `scripts/fetch-stations.mjs` handles both.
 
 ## Keys and privacy

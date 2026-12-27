@@ -180,12 +180,12 @@ function foodPlace(id) {
   if (station) {
     const { name, kind, points } = station;
     const middle = (i) => (points.reduce((sum, p) => sum + p[i], 0) / points.length).toFixed(5);
-    return { id, name, sub: `${kind} station`, lat: middle(0), lng: middle(1), points, query: `food near ${name} ${kind} Station Singapore` };
+    return { id, name, sub: `${kind} station`, lat: middle(0), lng: middle(1), points, mapsName: `${name} ${kind} Station` };
   }
   const stop = stops.get(id);
   return stop && {
     id, name: stop.name, sub: `${stop.road}, stop ${id}`, lat: stop.lat, lng: stop.lng,
-    points: [[stop.lat, stop.lng]], query: `food near ${stop.lat},${stop.lng}`,
+    points: [[stop.lat, stop.lng]], mapsName: stop.name, area: stop.road,
   };
 }
 

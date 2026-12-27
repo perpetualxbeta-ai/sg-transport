@@ -16,11 +16,31 @@ let shown = null;  // id of the place on screen
 let places = null; // Google's answer for it
 let sort = 'rated';
 
-// place: { id, name, sub, lat, lng, points: [[lat, lng], ...], query }
+// LTA shortens names in ways that Google Maps doesn't always recognise.
+const LONG = {
+  Int: 'Bus Interchange', Stn: 'Station', Ter: 'Terminal', Ctrl: 'Central', Bt: 'Bukit', Upp: 'Upper',
+  Nth: 'North', Sth: 'South', Lor: 'Lorong', Jln: 'Jalan', Cplx: 'Complex', Pk: 'Park', Sch: 'School',
+};
+const spell = (text) => text
+  .replace(/^(Opp|Aft|Bef) /, '')
+  .replace(/ Exit \w+/, '')
+  .split('/')[0]
+  .replace(/\b[A-Z][a-z]+\b/g, (word) => LONG[word] ?? word);
+
+// Both naming the spot and centring the map on it. Coordinates written into the search
+// words don't work: Google Maps treats them loosely and shows places across the island.
+export function mapsLink({ name, area, lat, lng }) {
+  const place = spell(name);
+  const road = area && !/Interchange|Station|Terminal/.test(place) ? `, ${spell(area)}` : ''; // those names are enough
+  const words = `food near ${place}${road} Singapore`;
+  return `https://www.google.com/maps/search/${encodeURIComponent(words)}/@${lat},${lng},17z`;
+}
+
+// place: { id, name, sub, area, mapsName, lat, lng, points: [[lat, lng], ...] }
 export function showFood(place) {
   $('food-name').textContent = `Food near ${place.name}`;
   $('food-sub').textContent = place.sub;
-  $('food-maps').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.query)}`;
+  $('food-maps').href = mapsLink({ ...place, name: place.mapsName });
   if (shown === place.id) return; // the browser can announce one navigation twice
   shown = place.id;
   load(place);
