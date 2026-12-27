@@ -1,6 +1,6 @@
 # SG Transport
 
-See the next three buses for every service at any bus stop, find the stops closest to you, see which bus goes where you're heading, follow your next stops during the ride, or find food, parks, playgrounds and fitness corners near a station or stop. Bus times come from LTA DataMall's live arrival estimates.
+See the next three buses for every service at any bus stop, spot buses that are running late, find the stops closest to you, see which bus goes where you're heading, follow your next stops during the ride, or find food, parks, playgrounds and fitness corners near a station or stop. Bus times come from LTA DataMall's live arrival estimates.
 
 ## Run it
 
@@ -99,8 +99,8 @@ npx wrangler secret put LTA_ACCOUNT_KEY --cwd proxy-worker
 ## How it fits together
 
 - `proxy-worker/` holds the keys, asks LTA for arrivals and caches each stop for 15 seconds. It also asks Google for food places, which it never caches.
-- `web-app/` is the installable mobile web app. It refreshes every 20 seconds while open. The icon is drawn in `icon.svg`; after changing it, export both PNGs and raise the `?v=` number wherever they are used, so phones don't keep an old copy.
+- `web-app/` is the installable mobile web app. It refreshes every 20 seconds while open, and `late.js` compares each update with the ones before it to spot delays. The icon is drawn in `icon.svg`; after changing it, export both PNGs and raise the `?v=` number wherever they are used, so phones don't keep an old copy.
 - `static-data/` has the bus stops (`stops.json`), the stops each bus calls at in order (`routes.json`), the MRT and LRT stations with their exits (`stations.json`) and the food places (`food.json`), which `npm run build` cuts into 1 km squares so a phone loads only what it needs, and the parks, playgrounds and fitness corners (`play.json`).
-- `npm test` runs the proxy tests and the distance, route and ride tests, which cover the closest stops, nearby parks, which buses go where, following a ride and spotting delayed buses.
+- `npm test` runs the proxy tests and the distance, route, ride and delay tests, which cover the closest stops, nearby parks, which buses go where, following a ride and spotting delayed buses.
 
 See [docs/learnings.md](docs/learnings.md) for what we learned building it and what is still to come.

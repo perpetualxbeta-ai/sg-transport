@@ -4,6 +4,8 @@ Notes from building SG Transport (first called SG Bus Arrival), as of 27 Decembe
 
 ## Where things stand
 
+The original idea had four parts: arrival times, delays, finding the way from where you are, and the next stops during a ride. All four now have a first version. Delay alerts and next stops still need a trial on real buses.
+
 | Item | Status |
 | --- | --- |
 | Live arrivals by stop | Working. Real times seen on a Mac for stop 83139 (services 15, 150 and 155). |
@@ -14,12 +16,13 @@ Notes from building SG Transport (first called SG Bus Arrival), as of 27 Decembe
 | Parks & play tab | Working, confirmed by the owner, including that the fitness corner by stop 78201 (Blk 226 Pasir Ris Street 21) is the one they had in mind. |
 | New web address | Showing bus times on a phone, confirmed by the owner. The old worker may still be online. |
 | New name and icon | In the code. Not separately confirmed on a phone. |
-| Delay alerts | Built and tested with simulated times. The limits haven't been checked against real buses. In the open app only; no alerts while the phone is locked. |
+| Delay alerts | Online since 27 December 2026 and tested with simulated times. No flag has been reported on a real bus yet, so the limits are unproven. |
+| Alerts while the phone is locked | Not built. Delays show only in the open app. |
 | Stops near me | Working, confirmed by the owner. |
 | Which bus goes there | Working, confirmed by the owner. Direct buses only. |
 | Trips with a change of bus or MRT | Not built. The app links to Google Maps for these. |
 | Walking directions inside the app | Not built. Each stop links to Google Maps. |
-| Next stops during the ride | Built and tested with simulated rides. Not yet tried on a real bus. |
+| Next stops during the ride | Built and tested with simulated rides. Not yet tried on a real bus; the owner plans to. |
 
 ## LTA DataMall
 
@@ -142,5 +145,6 @@ The owner asked for a free option. These are from the providers' own pages, look
 
 These are suggestions, not decisions.
 
+- **Real-world checks first:** see whether "Delayed" shows up too often or too late at a real stop, and whether next stops keeps up on a real ride. Adjust the limits in `late.js` and `track.js` from that.
 - **Delay alerts on a locked phone:** push notifications, plus a server job that watches chosen buses.
 - **Trips with a change:** the saved routes could find where two buses meet, but sensible suggestions also need ride times and the MRT.
