@@ -16,7 +16,7 @@ Notes from building SG Transport (first called SG Bus Arrival), as of 27 Decembe
 | New name and icon | In the code. Not separately confirmed on a phone. |
 | Delay alerts | Not built. |
 | Stops near me | Working, confirmed by the owner. |
-| Which bus goes there | Direct buses only. Built and tested in a phone-sized browser with real routes and simulated times. Not yet confirmed on a phone. |
+| Which bus goes there | Working, confirmed by the owner. Direct buses only. |
 | Trips with a change of bus or MRT | Not built. The app links to Google Maps for these. |
 | Walking directions inside the app | Not built. Each stop links to Google Maps. |
 | Next stops during the ride | Not built. |
