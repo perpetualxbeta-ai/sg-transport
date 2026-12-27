@@ -1,6 +1,6 @@
 # SG Transport
 
-Type a bus stop code and see the next three buses for every service, or find food, parks, playgrounds and fitness corners near a station or stop. Bus times come from LTA DataMall's live arrival estimates.
+See the next three buses for every service at any bus stop, find the stops closest to you, or find food, parks, playgrounds and fitness corners near a station or stop. Bus times come from LTA DataMall's live arrival estimates.
 
 ## Run it
 
@@ -9,6 +9,10 @@ You need Node 22 or newer and an LTA DataMall **API Account Key** (free, request
 1. In this folder, run `npm install`.
 2. Create `proxy-worker/.dev.vars` containing one line: `LTA_ACCOUNT_KEY=your-key`. Git ignores this file.
 3. Run `npm run dev` and open the address it prints. Try stop 83139.
+
+## Find stops near you
+
+Tap **Stops near me** on the Buses tab and allow location. It lists the 10 closest stops with their distances, nearest first. Each stop's page has a link to walking directions on Google Maps. Your location is used on the phone only; it isn't saved or sent to the app's server. Phones share location only with https addresses, so on a phone this needs the online app.
 
 ## Save stops
 
@@ -80,7 +84,7 @@ npx wrangler secret put LTA_ACCOUNT_KEY --cwd proxy-worker
 
 - `proxy-worker/` holds the keys, asks LTA for arrivals and caches each stop for 15 seconds. It also asks Google for food places, which it never caches.
 - `web-app/` is the installable mobile web app. It refreshes every 20 seconds while open. The icon is drawn in `icon.svg`; after changing it, export both PNGs and raise the `?v=` number wherever they are used, so phones don't keep an old copy.
-- `static-data/` has the bus stops (`stops.json`) the MRT and LRT stations with their exits (`stations.json`) and the food places (`food.json`), which `npm run build` cuts into 1 km squares so a phone loads only what it needs, and the parks, playgrounds and fitness corners (`play.json`).
-- `npm test` runs the proxy tests and the distance tests.
+- `static-data/` has the bus stops (`stops.json`), the MRT and LRT stations with their exits (`stations.json`) and the food places (`food.json`), which `npm run build` cuts into 1 km squares so a phone loads only what it needs, and the parks, playgrounds and fitness corners (`play.json`).
+- `npm test` runs the proxy tests and the distance tests, which cover the closest stops and nearby parks.
 
 See [docs/learnings.md](docs/learnings.md) for what we learned building it and what is still to come.

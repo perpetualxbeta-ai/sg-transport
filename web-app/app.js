@@ -1,9 +1,14 @@
 import { $, el } from './dom.js';
+import { closestStops, far } from './nearby.js';
 import { showFood, hideFood } from './food.js';
 import { showPlay, hidePlay } from './play.js';
 
 const REFRESH_MS = 20_000;
 const MAX_RESULTS = 30;
+const NEAR_COUNT = 10;
+const ROUGH_M = 100;     // warn when the phone is less sure of its position than this
+const ABROAD_M = 5_000;  // no stop within this: not in Singapore
+const FRESH_MS = 60_000; // going back to the list within this reuses the position
 // The tabs that list places near a station or stop.
 const PLACES = {
   food: { show: showFood, hide: hideFood, title: 'Food', label: 'Find food near a station or stop', near: 'Food', see: 'food' },
@@ -25,6 +30,11 @@ let tab = 'bus';       // or a key of PLACES
 let current = null;    // stop code on screen
 let board = null;      // last good answer for that stop, plus clock offset
 let timer = null;
+let stopsLoaded = false; // whether the stop list has been tried, not whether it worked
+let near = false;        // "Stops near me" is open, or the stop on screen was opened from it
+let here = null;         // { at: [lat, lng], accuracy, time }, the phone's last position
+let locating = false;
+let nearProblem = '';
 
 // ---------- finding a stop ----------
 
@@ -53,6 +63,7 @@ function stopRow(s, href) {
   words.append(el('span', null, s.name));
   if (s.road) words.append(el('br'), el('span', 'road', s.road));
   button.append(el('span', 'code', s.code), words);
+  if (s.metres != null) button.append(el('span', 'far', far(s.metres)));
   button.onclick = () => { location.hash = href; };
   const li = el('li');
   li.append(button);
@@ -73,8 +84,12 @@ function renderPlacesHome() {
 }
 
 function renderHome() {
-  if (PLACES[tab]) return renderPlacesHome();
   const text = $('q').value.trim();
+  const nearList = near && !text;
+  $('near-link').hidden = !!PLACES[tab] || near || !!text;
+  for (const id of ['near-back', 'near-note', 'locate']) $(id).hidden = !nearList;
+  if (PLACES[tab]) return renderPlacesHome();
+  if (nearList) return renderNear();
   const isCode = /^\d{5}$/.test(text);
   let list, title;
   if (text) {
@@ -88,22 +103,76 @@ function renderHome() {
     title = list.length ? 'Saved stops' : 'Find a stop above, then tap its star to save it here.';
   }
   $('list-title').textContent = title;
-  $('stops').replaceChildren(...list.map((s) => {
-    const li = stopRow(s, s.code);
-    const star = el('button', 'star');
-    star.type = 'button';
-    star.setAttribute('aria-label', `Save ${s.name}, stop ${s.code}`);
-    const showStar = () => {
-      const on = saved().includes(s.code);
-      star.textContent = on ? '★' : '☆';
-      star.setAttribute('aria-pressed', on);
-    };
-    // The row stays put when unsaved, so a mistaken tap can be undone.
-    star.onclick = () => { toggleSaved(s.code); showStar(); };
-    showStar();
-    li.append(star);
-    return li;
-  }));
+  $('stops').replaceChildren(...list.map(starRow));
+}
+
+// A stop with its star, as listed on the Buses tab.
+function starRow(s) {
+  const li = stopRow(s, s.code);
+  const star = el('button', 'star');
+  star.type = 'button';
+  star.setAttribute('aria-label', `Save ${s.name}, stop ${s.code}`);
+  const showStar = () => {
+    const on = saved().includes(s.code);
+    star.textContent = on ? '★' : '☆';
+    star.setAttribute('aria-pressed', on);
+  };
+  // The row stays put when unsaved, so a mistaken tap can be undone.
+  star.onclick = () => { toggleSaved(s.code); showStar(); };
+  showStar();
+  li.append(star);
+  return li;
+}
+
+// ---------- stops near me ----------
+
+// The position stays in memory: it is never saved or sent to the server.
+function locate() {
+  if (locating) return;
+  if (!navigator.geolocation) {
+    nearProblem = "This browser can't share your location. Search for a stop above instead.";
+    return renderHome();
+  }
+  locating = true;
+  nearProblem = '';
+  const done = () => {
+    locating = false;
+    if (near && !$('home').hidden) renderHome();
+  };
+  navigator.geolocation.getCurrentPosition(({ coords }) => {
+    here = { at: [coords.latitude, coords.longitude], accuracy: coords.accuracy, time: Date.now() };
+    done();
+  }, (e) => {
+    nearProblem = e.code === e.PERMISSION_DENIED
+      ? "The app isn't allowed to use your location. Allow it in your phone's settings for this app or browser, then try again."
+      : "Your phone can't find its location right now. Try again, or search for a stop above.";
+    done();
+  }, { enableHighAccuracy: true, timeout: 15_000 });
+  renderHome();
+}
+
+function renderNear() {
+  const found = here && stops.size ? closestStops([...stops.values()], here.at, NEAR_COUNT) : [];
+  const abroad = found.length > 0 && found[0].metres > ABROAD_M;
+  const list = abroad ? [] : found;
+  $('list-title').textContent = list.length ? 'Stops near you, nearest first' : 'Stops near you';
+  $('stops').replaceChildren(...list.map(starRow));
+  const notes = [];
+  if (locating) notes.push(here ? 'Updating your location.' : 'Finding your location.');
+  if (nearProblem) notes.push(nearProblem + (list.length ? ' These stops are from your last known location.' : ''));
+  if (here && !stops.size) notes.push(stopsLoaded ? "Can't load the stop list. Check your connection, then reopen the app." : 'Loading the stop list.');
+  if (abroad) notes.push('There are no Singapore bus stops near your location.');
+  if (list.length) {
+    if (here.accuracy > ROUGH_M) {
+      notes.push(`Your location is only accurate to about ${far(here.accuracy)}, so the closest stop may not be first.`
+        + (here.accuracy > 1000 ? " Turning on precise location in your phone's settings may help." : ''));
+    }
+    notes.push('Distances are in a straight line, so the walk may be longer.');
+  }
+  $('near-note').textContent = notes.join(' ');
+  $('locate').disabled = locating;
+  $('locate').textContent = here ? 'Update my location' : 'Try again';
+  $('locate').hidden = locating && !here;
 }
 
 // ---------- arrivals ----------
@@ -113,6 +182,8 @@ function minutes(eta, now) {
   return m < 1 ? 'Arr' : `${m} min`;
 }
 
+const homeLabel = () => (saved().length ? '‹ Saved stops' : '‹ Home');
+
 function renderHead() {
   const s = describe(current);
   $('stop-name').textContent = s.name;
@@ -120,7 +191,10 @@ function renderHead() {
   const on = saved().includes(current);
   $('save').textContent = on ? '★ Saved' : '☆ Save stop';
   $('save').setAttribute('aria-pressed', on);
-  $('back').textContent = saved().length ? '‹ Saved stops' : '‹ Home';
+  $('back').textContent = near ? '‹ Stops near me' : homeLabel();
+  $('back').href = near ? '#near' : '#';
+  $('walk-here').hidden = !s.lat;
+  $('walk-here').href = `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}&travelmode=walking`;
   for (const key of Object.keys(PLACES)) {
     $(`${key}-here`).href = `#${key}/${current}`;
     $(`${key}-here`).hidden = !s.lat;
@@ -186,7 +260,7 @@ async function refresh() {
 // ---------- navigation ----------
 
 // #83139 is a stop's arrivals, #food the food search, #food/83139 or #food/bugis-mrt a food list.
-// #play works the same way.
+// #play works the same way. #near is the stops closest to the phone.
 function placeFor(id) {
   const station = stations.find((s) => s.id === id);
   if (station) {
@@ -205,6 +279,7 @@ function route() {
   const [first, id] = location.hash.slice(1).split('/');
   tab = Object.hasOwn(PLACES, first) ? first : 'bus';
   current = /^\d{5}$/.test(first) ? first : null;
+  near = first === 'near' || (near && !!current); // a stop opened from the list leads back to it
   const place = PLACES[tab] && id ? placeFor(id) : null;
   board = null;
   clearTimeout(timer);
@@ -235,8 +310,10 @@ function route() {
     document.title = `${PLACES[tab].near} near ${place.name} | SG Transport`;
     PLACES[tab].show(place);
   } else {
-    document.title = PLACES[tab] ? `${PLACES[tab].title} | SG Transport` : 'SG Transport';
+    document.title = PLACES[tab] ? `${PLACES[tab].title} | SG Transport` : near ? 'Stops near me | SG Transport' : 'SG Transport';
+    $('near-back').textContent = homeLabel();
     renderHome();
+    if (near && !(here && Date.now() - here.time < FRESH_MS)) locate();
   }
 }
 
@@ -262,6 +339,7 @@ $('search').addEventListener('submit', (e) => {
   const code = /^\d{5}$/.test(text) ? text : text && first?.code;
   if (code) location.hash = code;
 });
+$('locate').addEventListener('click', locate);
 $('save').addEventListener('click', () => {
   toggleSaved(current);
   renderHead();
@@ -283,6 +361,7 @@ Promise.all([list('stops.json'), list('stations.json')]).then(([stopList, statio
     id: `${name}-${kind}`.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, kind, points,
     haystack: `${name} ${kind} station`.toLowerCase(),
   }));
+  stopsLoaded = true;
   if (current) { renderHead(); renderBoard(); }
   else if (PLACES[tab] && $('home').hidden === false && location.hash.includes('/')) route();
   else if (!$('home').hidden) renderHome();
