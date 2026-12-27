@@ -14,7 +14,7 @@ Notes from building SG Transport (first called SG Bus Arrival), as of 27 Decembe
 | Parks & play tab | Working, confirmed by the owner, including that the fitness corner by stop 78201 (Blk 226 Pasir Ris Street 21) is the one they had in mind. |
 | New web address | Showing bus times on a phone, confirmed by the owner. The old worker may still be online. |
 | New name and icon | In the code. Not separately confirmed on a phone. |
-| Delay alerts | Not built. |
+| Delay alerts | Built and tested with simulated times. The limits haven't been checked against real buses. In the open app only; no alerts while the phone is locked. |
 | Stops near me | Working, confirmed by the owner. |
 | Which bus goes there | Working, confirmed by the owner. Direct buses only. |
 | Trips with a change of bus or MRT | Not built. The app links to Google Maps for these. |
@@ -91,6 +91,14 @@ The owner asked for a free option. These are from the providers' own pages, look
 - **It can tell when the direction is wrong.** If the phone moves backwards along the chosen direction and forwards along the other, the page offers to switch.
 - **LTA's feed doesn't say which bus you are on.** The next stop comes from the phone's location, not from the bus.
 
+## Delay alerts
+
+- **LTA doesn't say when a bus is delayed.** The arrival reply has only the current estimate, so the app compares each answer with earlier ones for the same stop. "Delayed" means later than the estimate first seen, not later than the timetable.
+- **LTA gives buses no ID.** The app matches them by order and time: when the first bus leaves, the rest move up one place. If a match looks implausible, it starts afresh rather than risk a false flag.
+- **One change isn't a delay.** Estimates can wobble, so a bus is flagged only after moving at least 2 minutes later over two or more changes, or one change after more than a minute without an update. The limits are at the top of `web-app/late.js` and are guesses until tried on real buses.
+- **It only sees what happens while a stop is open.** After 5 minutes without an update, it forgets.
+- **Alerts on a locked phone are a bigger step.** They need push notifications and a server job that keeps checking LTA.
+
 ## Keys and privacy
 
 - **The key stays on the server.** The browser only talks to the proxy, and a test checks that the key never appears in a response.
@@ -128,11 +136,11 @@ The owner asked for a free option. These are from the providers' own pages, look
 
 ## What the tests cover
 
-`npm test` runs the proxy tests against simulated LTA and Google replies: input checks, key handling, caching, errors, and tidying up the data. It also checks distances to parks, the order of the closest stops, that stop 78201 lists its fitness corner, and which buses go where, including loops and short trips, and following a ride, including loops, gaps and going the wrong way. There are no automated tests for the app's pages; it was checked in a phone-sized browser. Real use still found problems those checks missed, such as how the Google Maps phone app handles a link.
+`npm test` runs the proxy tests against simulated LTA and Google replies: input checks, key handling, caching, errors, and tidying up the data. It also checks distances to parks, the order of the closest stops, that stop 78201 lists its fitness corner, and which buses go where, including loops and short trips, following a ride, including loops, gaps and going the wrong way, and flagging buses that keep slipping, including when another bus leaves or appears. There are no automated tests for the app's pages; it was checked in a phone-sized browser. Real use still found problems those checks missed, such as how the Google Maps phone app handles a link.
 
 ## What the next features need
 
 These are suggestions, not decisions.
 
-- **Delay alerts:** LTA's arrival reply has no "delayed" flag that the app uses. One approach is to remember earlier estimates for the same bus and flag it when they keep slipping.
+- **Delay alerts on a locked phone:** push notifications, plus a server job that watches chosen buses.
 - **Trips with a change:** the saved routes could find where two buses meet, but sensible suggestions also need ride times and the MRT.

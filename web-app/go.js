@@ -2,7 +2,7 @@
 import { $, el } from './dom.js';
 import { NEAR_M, far, nearest } from './nearby.js';
 import { busesFor, loadRoutes, rides, ridesNearby, stopsNear } from './routes.js';
-import { busTimes, clock, stillDue } from './times.js';
+import { busTimes, clock, lateNote, stillDue } from './times.js';
 
 const MAX_NEARBY = 5;
 
@@ -71,6 +71,8 @@ function render() {
     if (walk > NEAR_M) notes.push(`No direct bus goes from this stop to within ${NEAR_M} m of ${trip.place.name}.`);
   } else {
     if (board) notes.push(`Updated ${clock(board.fetchedAt)}.`);
+    const note = lateNote(list.flatMap(({ buses }) => buses));
+    if (note) notes.push(note);
     if (board && list.length > 1) notes.push('The bus likely to get you there first is at the top; that order is a rough guess.');
     notes.push('Walks are in a straight line, so they may be longer.');
   }

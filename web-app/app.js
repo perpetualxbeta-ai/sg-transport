@@ -5,7 +5,8 @@ import { showPlay, hidePlay } from './play.js';
 import { showGo, hideGo, renderGo } from './go.js';
 import { showRide, hideRide } from './ride.js';
 import { loadRoutes, servicesLike, wayOf } from './routes.js';
-import { busTimes, clock, stillDue } from './times.js';
+import { lateness } from './late.js';
+import { busTimes, clock, lateNote, stillDue } from './times.js';
 
 const REFRESH_MS = 20_000;
 const MAX_RESULTS = 30;
@@ -40,6 +41,7 @@ let lastHash = '';
 let current = null;    // stop code on screen
 let board = null;      // last good answer for that stop, plus clock offset
 let timer = null;
+const late = lateness(); // remembers earlier estimates, to flag buses that keep slipping
 let stopsLoaded = false; // whether the stop list has been tried, not whether it worked
 let near = false;        // "Stops near me" is open, or the stop on screen was opened from it
 let here = null;         // { at: [lat, lng], accuracy, time }, the phone's last position
@@ -237,9 +239,11 @@ function renderBoard() {
   const now = Date.now() + board.offset;
   if (goFrom) return renderGo(board, now);
   const rows = [];
+  const shown = [];
   for (const s of board.services) {
     const buses = stillDue(s.buses, now);
     if (!buses.length) continue;
+    shown.push(...buses);
     const li = el('li');
     const info = el('div');
     const dest = el('p', 'dest');
@@ -258,7 +262,7 @@ function renderBoard() {
   $('services').replaceChildren(...rows);
   const at = clock(board.fetchedAt);
   $('updated').textContent = rows.length
-    ? `Updated ${at}. "Timetable" means the bus isn't being tracked live yet.`
+    ? `Updated ${at}. "Timetable" means the bus isn't being tracked live yet. ${lateNote(shown)}`.trim()
     : `No buses are due at this stop right now. Check the code if you expected some. Updated ${at}.`;
 }
 
@@ -277,7 +281,11 @@ async function refresh() {
     const data = await res.json();
     if (stop !== watched()) return; // moved to another stop meanwhile
     if (!res.ok) throw new Error(data.error);
-    board = { ...data, offset: data.now - Date.now() };
+    // The server can run as several copies, so an answer may be older than the one on screen.
+    if (!board || data.fetchedAt >= board.fetchedAt) {
+      late.mark(data);
+      board = { ...data, offset: data.now - Date.now() };
+    }
     notice('');
   } catch (e) {
     if (stop !== watched()) return;

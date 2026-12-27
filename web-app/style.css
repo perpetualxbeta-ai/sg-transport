@@ -82,6 +82,7 @@ h1 { font-size: 1.45rem; line-height: 1.2; overflow-wrap: anywhere; }
 .bus:not(:first-child) .eta { padding-top: .2rem; }
 .SEA { color: var(--seats); } .SDA { color: var(--standing); } .LSD { color: var(--packed); }
 .timetable { color: var(--muted); }
+.late { display: block; color: var(--packed); font-weight: 700; }
 #updated { margin-top: .75rem; }
 .jump { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--seats); font-weight: 600; text-decoration: none; }
 .jumps { display: grid; justify-items: start; margin-top: .25rem; }
