@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import worker from '../src/index.js';
 
 const env = { GOOGLE_MAPS_KEY: 'google-test-key' };
-const get = (q, { e = env, headers } = {}) => worker.fetch(new Request(`https://x.test/api/food${q}`, { headers }), e);
+const get = (q, { e = env, headers = { 'Sec-Fetch-Site': 'same-origin' } } = {}) => worker.fetch(new Request(`https://x.test/api/food${q}`, { headers }), e);
 const HERE = '?lat=1.3007&lng=103.8561';
 const place = (over = {}) => ({
   id: 'abc', displayName: { text: 'Good Noodles' }, location: { latitude: 1.3, longitude: 103.85 },
@@ -19,7 +19,9 @@ afterEach(() => mock.reset());
 
 test('makes no billed call for a bad location, another website or a missing key', async () => {
   for (const q of ['', '?lat=1.3', '?lat=x&lng=103.8', '?lat=51.5&lng=0.1', '?lat=1.3&lng=']) assert.equal((await get(q)).status, 400);
-  assert.equal((await get(HERE, { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status, 403);
+  for (const headers of [{}, { 'Sec-Fetch-Site': 'cross-site' }, { 'Sec-Fetch-Site': 'none' }]) {
+    assert.equal((await get(HERE, { headers })).status, 403);
+  }
   assert.equal((await (await get(HERE, { e: {} })).json()).error, 'missing_google_key');
   assert.equal(google.mock.callCount(), 0);
 });
