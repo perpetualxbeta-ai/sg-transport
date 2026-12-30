@@ -159,3 +159,8 @@ h1 { font-size: 1.45rem; line-height: 1.2; overflow-wrap: anywhere; }
 .review .links { display: flex; gap: 1rem; color: var(--muted); }
 footer { padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
 footer a { color: inherit; }
+
+/* Terms page */
+.terms main section + section { margin-top: 1.5rem; }
+.terms p + p { margin-top: .6rem; }
+.terms main a { color: var(--seats); }

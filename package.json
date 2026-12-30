@@ -11,6 +11,6 @@
     "deploy": "npm run build && wrangler deploy --cwd proxy-worker"
   },
   "devDependencies": {
-    "wrangler": "^4.177.0"
+    "wrangler": "4.177.0"
   }
 }

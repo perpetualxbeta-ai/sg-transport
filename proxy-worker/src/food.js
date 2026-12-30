@@ -15,9 +15,9 @@ const FIELDS = [
 ].map((f) => `places.${f}`).join(',');
 
 export async function food(request, env, url) {
-  // Stops other websites from spending the owner's Google allowance through a visitor's browser.
-  const site = request.headers.get('Sec-Fetch-Site');
-  if (site && site !== 'same-origin') return reply({ error: 'forbidden' }, 403);
+  // Only this app's own pages may spend the owner's Google allowance. Browsers always send this
+  // header, but a script can fake it, so Google's daily limit is still what caps the cost.
+  if (request.headers.get('Sec-Fetch-Site') !== 'same-origin') return reply({ error: 'forbidden' }, 403);
 
   const lat = coordinate(url, 'lat', 1.1, 1.5);
   const lng = coordinate(url, 'lng', 103.5, 104.2);
